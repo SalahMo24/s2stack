@@ -35,7 +35,7 @@ let sheet: Sheet;
 try { sheet = await reader.read(file); } catch (error) { report(error); throw error; }
 
 // good: the read is an adapter call that returns a Result; narrow it with a const
-const read = await sheets.read(file, signal);   // Promise<Result<Sheet, 'unreadable' | 'cancelled'>>
+const read = await sheets.read(file, signal);   // Promise<Result<Sheet, { reason: 'unreadable' } | { reason: 'cancelled' }>>
 if (!read.ok) return fail(read.reason);
 const sheet = read.value;
 ```
@@ -104,15 +104,15 @@ async function fetchFlags(id: string): Promise<Flag[]> {
 }
 
 // good: the failure is in the signature with closed reasons, and handled exhaustively
-type FlagCheckReason = 'unavailable' | 'cancelled';
-// fetchFlags(id, signal): Promise<Result<Flag[], FlagCheckReason>>
+type FlagCheckFailure = { reason: 'unavailable' } | { reason: 'cancelled' };
+// fetchFlags(id, signal): Promise<Result<Flag[], FlagCheckFailure>>
 
 const check = await fetchFlags(id, signal);
 if (check.ok) return decide(check.value);
 switch (check.reason) {
   case 'unavailable': return fallback();
   case 'cancelled': return fail('cancelled');
-  default: return assertNever(check.reason);
+  default: return assertNever(check);
 }
 
 // bad: the type still allows empty, so the assertion hides it
@@ -168,7 +168,7 @@ function isReport(data: unknown): data is VendorReport {
 }
 
 // good: parse once, carry the canonical value
-const parsed = parseVendorReport(rawBody); // rawBody: unknown; the project's schema parser returns Result<VendorReport, 'malformed'>
+const parsed = parseVendorReport(rawBody); // rawBody: unknown; the project's schema parser returns Result<VendorReport, { reason: 'malformed' }>
 if (!parsed.ok) return fail('malformed_report');
 if (parsed.value.status === ReportStatus.Approved) { /* ... */ }
 

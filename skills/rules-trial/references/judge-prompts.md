@@ -4,7 +4,7 @@ Two reusable prompts: one for judging implementations written under competing co
 
 ## Conventions judge
 
-Run it twice, on two different models, in parallel. Different models disagree in useful places; one model twice mostly agrees with itself.
+Add one dimension per disputed rule (for example "failure shape" or "startup and faults" in a trial about error handling), worded neutrally: in practice those dimensions decide the verdicts, and general dimensions blur them. Run it twice, on two different models, in parallel, preferably from different model families: different models disagree in useful places, one model twice mostly agrees with itself, and judges from the writers' family may share their taste.
 
 ```text
 You are reviewing N implementations of the same spec, written independently.
@@ -32,9 +32,12 @@ what a careful senior reviewer would accept in production, not against each othe
    Is the code proportionate to the spec?
 7. Concrete bugs: every defect you can point to, as `file:line - what goes wrong - which
    spec requirement`. Only real defects, not style preferences.
+<8+. One dimension per disputed rule, worded neutrally, e.g. "Failure shape: can every
+   caller act on every failure with the data it needs, through one consistent shape?">
 
-For each implementation give: the seven scores, an overall score (1-10, your judgment,
+For each implementation give: a score for each dimension, an overall score (1-10, your judgment,
 not an average), and the single change that would most improve it.
+When you mark a shape down, name the concrete misuse it allows; a deduction without one is a preference, and say so.
 Then give a ranking, best first, with one sentence per place saying what decided it.
 
 Output: a table (module x dimension + overall), then per module the bug list and the
@@ -55,10 +58,10 @@ implementation. Folders: <abs path>/suites/suite-1 ... suite-N. Implementation:
 SPEC:
 <spec inlined verbatim>
 
-MEASUREMENTS (from running every suite against the base implementation, K seeded bugs
-and one behaviour-preserving refactor):
-<table: suite, bugs killed / K, which bugs survived, suite files failing on the refactor
-/ total files, test count, lines of test code, run time>
+MEASUREMENTS (from running every suite against the base implementation, K seeded bugs,
+one behaviour-preserving refactor and one spec-valid rewrite):
+<table: suite, bugs killed / K, which bugs survived, single-kill bugs, suite files failing on
+the refactor and on the spec-valid rewrite / total files, test count, lines of test code, run time>
 
 Grade each suite 1-10 on:
 1. Reviewability: could a reviewer read the suite and know which requirements are
@@ -66,9 +69,10 @@ Grade each suite 1-10 on:
 2. Coverage: which spec requirements have a test that would fail if the requirement
    broke? List the requirements with no such test.
 3. Precision: do assertions pin the required behaviour, or also incidental detail
-   (message wording, call order, internal names) the spec leaves open?
+   (message wording, call order, internal names, shapes) the spec leaves open?
 4. Rewrite resistance: would the suite survive a rewrite that keeps behaviour? Use the
-   refactor measurement and name the coupling that caused each failure, as file:line.
+   refactor and spec-valid rewrite measurements and name the coupling that caused each
+   failure, as file:line.
 
 For each suite give the four grades, an overall grade, the single change that would most
 improve it, and for each surviving bug the test that should have caught it.
@@ -83,4 +87,4 @@ Give the measurements to the judge; a judge grading from reading alone overrates
 - **Agreement on rank and on the bug lists:** adopt.
 - **Disagreement on an overall score:** ignore the overall; go to the dimension where they split and check each cited `file:line` yourself. A bug that is real counts regardless of which judge found it.
 - **One judge finds a bug the other missed:** verify it. Real ones become rule examples for the winning set.
-- **Close overall scores (within about 0.5):** treat as a tie on the numbers and decide on the concrete findings and on cost (size, ergonomics).
+- **Close overall scores (under a point apart, with one writer per rule set):** treat as a tie on the numbers and decide on the concrete findings and on cost (size, ergonomics).

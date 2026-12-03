@@ -10,7 +10,7 @@ Keep the evidence you requested apart from the business assessment you derive fr
 type Search =
   | { kind: "not_requested" }
   | { kind: "completed"; results: SearchResult[] };     // an empty list is a real "no results"
-type SearchFailure = "malformed_response" | "unavailable" | "cancelled";
+type SearchFailure = { reason: "malformed_response" } | { reason: "unavailable" } | { reason: "cancelled" };
 type SearchCheck = Result<Search, SearchFailure>;
 ```
 

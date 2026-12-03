@@ -42,11 +42,11 @@ Scope these to declared types in product code; exempt raw input schema files and
   { selector: 'TSPropertySignature[optional=true]', message: 'Optional properties only on raw input shapes.' },
   { selector: 'ThrowStatement', message: 'Return a Result; throw only for bugs, startup abort or transport mapping.' },
   { selector: 'TryStatement > BlockStatement.block[body.length>1]', message: 'A try wraps one call into an external dependency and none of our code.' },
-  { selector: 'ClassDeclaration[superClass.name="Error"]', message: 'No error classes; use a closed reason union.' },
+  { selector: 'ClassDeclaration[superClass.name="Error"]', message: 'No error classes for expected failures; use a closed reason union. The one Fault class lives in the assertion helper.' },
 ]
 ```
 
-Allow `ThrowStatement` in the three permitted places through file-level overrides (the assertion helper, the composition root, transport adapters), not with inline disables scattered through the code. The single-statement `try` selector is a heuristic: `.block` limits it to the `try` body (without it, a multi-statement `finally` block matches too), a `const x = await call()` or `x = await call()` statement counts as one, and it cannot tell a call into an external dependency from a call into your own code, which review checks.
+Allow `ThrowStatement` in the three permitted places through file-level overrides (the assertion helper, the composition root, transport adapters), not with inline disables scattered through the code. The assertion helper's override also allows its one `class Fault extends Error`; no other file may declare an error class. The single-statement `try` selector is a heuristic: `.block` limits it to the `try` body (without it, a multi-statement `finally` block matches too), a `const x = await call()` or `x = await call()` statement counts as one, and it cannot tell a call into an external dependency from a call into your own code, which review checks.
 
 ## Review-only
 

@@ -51,7 +51,7 @@ Not `string | 'not_provided'`: the union collapses to `string`, and the compiler
 | `limit: -1` or `0` for "no limit" | `limit: number \| 'unlimited'` |
 | `country: 'NA'` | `country: CountryCode \| 'unknown'` |
 | `nextCursor: ''` on the last page | `next: { kind: 'end' } \| { kind: 'more'; cursor: Cursor }` |
-| `parseCursor(s): Cursor \| 'invalid'` | `parseCursor(s): Result<Cursor, 'malformed'>` |
+| `parseCursor(s): Cursor \| 'invalid'` | `parseCursor(s): Result<Cursor, { reason: 'malformed' }>` |
 
 Validation that accepts the range accepts the magic value too; a reader who does not know the convention treats `-1` or `0` as a real limit.
 
@@ -97,25 +97,36 @@ When a stored record fails to parse (corrupt, or written by an older format), a 
 ### The shared type
 
 ```ts
-export type Result<T, R extends string> = { ok: true; value: T } | { ok: false; reason: R };
+export type Failure = { reason: string };
+export type Result<T, F extends Failure> = { ok: true; value: T } | ({ ok: false } & F);
 export const ok = <T>(value: T): { ok: true; value: T } => ({ ok: true, value });
 export const fail = <R extends string>(reason: R): { ok: false; reason: R } => ({ ok: false, reason });
+export const failWith = <R extends string, P extends Record<string, unknown>>(
+  reason: R,
+  payload: P,
+): { ok: false; reason: R } & P => ({ ok: false, reason, ...payload });
 ```
 
-One small type, shared. `R` stays specific to each port. Add a payload field to the failure only when the caller needs it (for example `retryAfterMs` on `rate_limited`).
+One small type, shared. Each port declares one closed union of failures, discriminated by `reason`. Most members are a bare reason (`fail('not_found')`); a member carries a payload only when the caller acts on it: `retryAfter` on `rate_limited` (`failWith('rate_limited', { retryAfter })`), `expected` and `actual` on a sequence conflict. Payload members belong to the same union: never a second result type for "failures with data".
 
 ### A port and its adapter
 
 ```ts
-export type FetchInvoiceReason = 'not_found' | 'unavailable' | 'rate_limited' | 'cancelled';
+export type RetryHint = { kind: 'none' } | { kind: 'after'; ms: number };
+
+export type FetchInvoiceFailure =
+  | { reason: 'not_found' }
+  | { reason: 'unavailable' }
+  | { reason: 'rate_limited'; retryAfter: RetryHint }
+  | { reason: 'cancelled' };
 
 export interface InvoiceSource {
-  fetch(id: InvoiceId, signal: AbortSignal): Promise<Result<Invoice, FetchInvoiceReason>>;
+  fetch(id: InvoiceId, signal: AbortSignal): Promise<Result<Invoice, FetchInvoiceFailure>>;
 }
 
 // Adapter: the try holds exactly one call into the external dependency and none of our code,
 // so its catch maps every error to a closed reason, logs the error's type once, and never rethrows
-async fetch(id: InvoiceId, signal: AbortSignal): Promise<Result<Invoice, FetchInvoiceReason>> {
+async fetch(id: InvoiceId, signal: AbortSignal): Promise<Result<Invoice, FetchInvoiceFailure>> {
   let response: Response;
   try {
     response = await fetch(`${this.baseUrl}/invoices/${id}`, { signal });
@@ -125,7 +136,7 @@ async fetch(id: InvoiceId, signal: AbortSignal): Promise<Result<Invoice, FetchIn
     return fail('unavailable');
   }
   if (response.status === 404) return fail('not_found');
-  if (response.status === 429) return fail('rate_limited');
+  if (response.status === 429) return failWith('rate_limited', { retryAfter: parseRetryAfter(response.headers) });
   if (!response.ok) return fail('unavailable');
   return this.readBody(response, id);   // body read and parse: same pattern, own single-call try
 }
@@ -136,26 +147,41 @@ Without `cancelled`, a caller that gives up looks like a vendor outage in logs a
 ### Translate where the vocabulary changes
 
 ```ts
-function toOutcome(reason: FetchInvoiceReason): ToolOutcome {
-  switch (reason) {
-    case 'not_found': return 'invoice_not_found';
-    case 'rate_limited':
-    case 'unavailable': return 'upstream_unavailable';
-    case 'cancelled': return 'cancelled';
-    default: return assertNever(reason);
+type ToolFailure =
+  | { reason: 'invoice_not_found' }
+  | { reason: 'upstream_unavailable' }
+  | { reason: 'upstream_busy'; retryAfter: RetryHint }   // the hint survives the translation
+  | { reason: 'cancelled' };
+
+function toToolFailure(failure: FetchInvoiceFailure): ToolFailure {
+  switch (failure.reason) {
+    case 'not_found': return { reason: 'invoice_not_found' };
+    case 'unavailable': return { reason: 'upstream_unavailable' };
+    case 'rate_limited': return { reason: 'upstream_busy', retryAfter: failure.retryAfter };
+    case 'cancelled': return { reason: 'cancelled' };
+    default: return assertNever(failure);
   }
 }
 ```
 
-A layer with nothing to decide returns the `Result` unchanged.
+A layer with nothing to decide returns the `Result` unchanged. Translating keeps the union flat: the caller's union lists `upstream_busy` itself rather than wrapping `FetchInvoiceFailure` in a field, so every boundary needs one `switch`, not two. Data the caller acts on survives every translation, including the last one into a protocol response: `retryAfter` becomes a `Retry-After` header or a body field, never words in a message.
 
 ### Honest writes
 
-A write that may be refused as a normal result returns that: `markFailedIfPending(id): Promise<Result<void, 'state_moved'>>`. A write that must succeed and matched no row is a broken invariant and throws.
+A write that may be refused as a normal result returns that: `markFailedIfPending(id): Promise<Result<void, { reason: 'state_moved' }>>`. A write that must succeed and matched no row is a broken invariant and throws.
 
 ### Where `throw` is allowed
 
-1. Bug assertions: `assertNever`, a broken invariant on your own data.
+1. Bug assertions: `assertNever`, a broken invariant on your own data. They raise the codebase's one fault class, with an authored constant message the last-resort handler can log:
+
+   ```ts
+   export class Fault extends Error { override name = 'Fault'; }   // bugs only; never an expected failure
+   export function invariant(cond: boolean, message: string): asserts cond {
+     if (!cond) throw new Fault(message);   // message: authored constant text, never data
+   }
+   export function assertNever(x: never): never { throw new Fault('unreachable variant'); }
+   ```
+
 2. Startup: the config parser returns a `Result`; the composition root throws on failure so the process does not start.
 3. Transport: the adapter that turns an outcome into an HTTP (or other protocol) status.
 
@@ -172,7 +198,7 @@ Everything else that escapes reaches a last-resort handler and is a bug.
 
 ### Other languages
 
-- **Rust:** `Result<T, E>` with a closed `enum E` per port; `panic!` only for the three throw places. `?` is the pass-through.
+- **Rust:** `Result<T, E>` with a closed `enum E` per port (payload variants inside the same enum); `panic!` only for the three throw places. `?` is the pass-through.
 - **Go:** `(T, error)` is the norm; make the error a closed set of sentinel values or a typed reason per port, compared with `errors.Is`; `panic` only for the three places.
 - **Kotlin/Swift:** a sealed result type per port; exceptions only for the three places.
 - **Python/Java/C#:** a small generic result type (or a library one) with a closed enum of reasons; keep exceptions for bugs, startup and transport, and wrap a throwing library call in the adapter only.

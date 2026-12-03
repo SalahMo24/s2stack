@@ -17,6 +17,7 @@ For every limit the spec states (sizes, counts, lengths, ranges, rates, timeouts
 - [ ] highest valid value
 - [ ] one step below the lowest
 - [ ] one step above the highest
+- [ ] for money and other decimals: a valid value binary floating point cannot represent exactly (`0.29`, `19.99`), with the stored or returned amount asserted
 
 A limit the code enforces but the spec does not state: add it to the spec or remove it from the code. Do not assert it either way until then.
 
@@ -40,6 +41,7 @@ For each dependency (vendor, database, cache, queue) and **each operation** the 
 - [ ] slow past the configured timeout
 - [ ] fails partway through a multi-step flow (what state is left, what the caller sees)
 - [ ] recovers (fault clears; next call succeeds; nothing is stuck)
+- [ ] each call fails on its own when a flow calls one operation more than once (the second of two reads)
 - [ ] vendor-specific: error status, malformed or truncated body, oversized body, connection drop
 
 ## Negative promises (rule 12)
@@ -55,9 +57,12 @@ For every "never", "not", "only" in the spec, name the observer that would see a
 
 - [ ] Every negative promise has an observer row; "does not contain" alone is not proof.
 - [ ] The secret-leak check runs on every scenario, not on a dedicated row.
+- [ ] Every observer is finite: a stream fake ends after a bounded number of chunks, so a regression fails the row rather than hanging the run.
 
 ## Assertion hygiene (rules 6, 7)
 
 - [ ] Each row asserts one exact outcome.
 - [ ] No row asserts log wording, call counts, internal state or an unstated limit.
+- [ ] No row compares a whole object whose shape, field order or status the spec leaves open.
+- [ ] A row that proves cancellation cannot pass because a short timeout fired instead.
 - [ ] Every row names its requirement.

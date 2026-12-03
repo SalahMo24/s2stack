@@ -13,6 +13,7 @@ trial/
     MUTANTS.md            private key: id, file:line, change, requirement broken (lead only)
     mutant-01/ ...        full copy of impl/src with one change each
     refactor/             full copy, rename/move only, same public entry
+    rewrite/              full copy, every choice the spec leaves open made differently
     check.sh              type-checks one variant in isolation
   suites/
     suite-1/ ...          one per strategy, anonymised; each with NOTES.md
@@ -67,19 +68,25 @@ Do not read or list <abs path>/suites/.
    (seconds vs milliseconds), a secret added to a log line, an absent field made required
    in the schema, a "clear" that sets a different state. Cover every part of the spec;
    at most two mutants per requirement.
-2. Write one behaviour-preserving refactor in variants/refactor/: same public entry file,
+2. Write one spec-valid rewrite in variants/rewrite/: change every choice SPEC.md leaves open
+   (field order in lists, extra response fields, a stored format with a migration, statuses the
+   spec does not fix). Same public entry and exported names.
+3. Write one behaviour-preserving refactor in variants/refactor/: same public entry file,
    same exported names; move code into new files and folders, rename every internal
    function, type and file, split large functions. Keep log messages, error messages and
    stored formats byte-identical.
-3. Verify each variant: it type-checks (variants/check.sh <dir>), and a private
+4. Verify each variant: it type-checks (variants/check.sh <dir>), and a private
    differential scenario run (written outside suites/, deleted or kept outside suites/
    after) shows each mutant's observable output differs from base and the refactor's
-   output is identical to base. Replace any mutant that is not observable.
-4. Write variants/MUTANTS.md: a table of id, base file:line, change, spec requirement
-   broken; then a section listing every rename and move in the refactor.
+   output is identical to base, and the rewrite differs only in choices the spec leaves open.
+   Replace any mutant that is not observable.
+5. Write variants/MUTANTS.md: a table of id, base file:line, change, spec requirement
+   broken; then a section listing every rename and move in the refactor; then a section
+   listing every open choice the rewrite made differently, with the spec line that leaves
+   it open.
 
 Done when every mutant compiles and is observable, the refactor is observably identical,
-and MUTANTS.md is complete. Report the table.
+the rewrite differs only in choices the spec leaves open, and MUTANTS.md is complete. Report the table.
 ```
 
 A mutant that no spec requirement forbids measures the suite's coupling, not its strength; drop it. A mutant that compiles but cannot be observed through the public entry is unkillable by any black-box suite; drop it too.
@@ -90,31 +97,41 @@ One agent per strategy, same as the conventions writers: spec plus that strategy
 
 ## Run loop
 
-Run every suite against base, each mutant and the refactor. Record killed (any test failed), failing test files on the refactor, test count, and run time. Shell snippet for Jest; adapt the command and JSON fields to your runner:
+Run every suite against base, each mutant, the refactor and the rewrite. Record killed (any test failed), failing test files on the refactor and the rewrite, test count, run time and exit code. Shell snippet for Jest; adapt the command and JSON fields to your runner:
 
 ```sh
 #!/bin/sh
 set -u
 T=/abs/path/to/trial
 cd "$T" && mkdir -p .runs || exit 1
-printf 'suite\tvariant\tfailed_tests\ttotal_tests\tfailed_files\ttotal_files\tsecs\n' > matrix.tsv
+printf 'suite\tvariant\tfailed_tests\ttotal_tests\tfailed_files\ttotal_files\tsecs\texit\n' > matrix.tsv
 for s in suites/suite-*; do
   suite=$(basename "$s")
-  for v in base variants/mutant-* variants/refactor; do
+  for v in base variants/mutant-* variants/refactor variants/rewrite; do
     if [ "$v" = base ]; then root="$T/impl/src"; name=base; else root="$T/$v"; name=$(basename "$v"); fi
     start=$(date +%s)
-    IMPL_ROOT="$root" npx jest "$s" --json --outputFile="$T/.runs/$suite-$name.json" >/dev/null 2>&1
+    rm -f "$T/.runs/$suite-$name.json"   # never read a previous run's numbers
+    IMPL_ROOT="$root" npx jest "$s" --json --outputFile="$T/.runs/$suite-$name.json" >"$T/.runs/$suite-$name.log" 2>&1
+    rc=$?   # classify with the rules below the snippet; rc alone does not decide
     secs=$(( $(date +%s) - start ))
     node -e '
       const r = require(process.argv[1]);
       console.log([process.argv[2], process.argv[3], r.numFailedTests, r.numTotalTests,
-                   r.numFailedTestSuites, r.numTotalTestSuites, process.argv[4]].join("\t"));
-    ' "$T/.runs/$suite-$name.json" "$suite" "$name" "$secs" >> matrix.tsv
+                   r.numFailedTestSuites, r.numTotalTestSuites, process.argv[4], process.argv[5]].join("\t"));
+    ' "$T/.runs/$suite-$name.json" "$suite" "$name" "$secs" "$rc" >> matrix.tsv \
+      || printf '%s\t%s\tNO-RESULT\t-\t-\t-\t%s\t%s\n' "$suite" "$name" "$secs" "$rc" >> matrix.tsv
   done
 done
 ```
 
-Record failing files separately from failing tests: a file that cannot load (an import the refactor moved) reports zero tests, which hides the break in a test count. Then add per suite: lines of test code (`wc -l`) and mutants killed out of K.
+Classify each row before reading the matrix:
+
+- **Suite failure** (counts as a kill, or as a refactor or rewrite break): `numFailedTests > 0`, or `numFailedTestSuites > 0` with a load or import error for that file in the `.log`. A refactor that moves an internal import a suite relies on looks like this: the file fails to load, reports no tests, and the exit code is non-zero. That is a real break, not a crash.
+- **INVALID** (re-run alone, find the cause, then classify): no JSON written; `numTotalTestSuites` below base; a non-zero exit with `numFailedTests === 0` and `numFailedTestSuites === 0`; a worker crash or out-of-memory message in the `.log`; or a run over ten times base.
+
+ A test that hangs on an endless fake can exhaust a worker's memory; the runner then drops that file's results, and a loop that reads only `numFailedTests` records the crash as a pass. Tell suite writers that every fake stream must end.
+
+Record failing files separately from failing tests: a file that cannot load (an import the refactor moved) reports zero tests, which hides the break in a test count. Then add per suite: lines of test code (`wc -l`), mutants killed out of K, how many mutants only one test killed, and failing files on the rewrite.
 
 ## Reading the matrix
 
@@ -123,6 +140,8 @@ Record failing files separately from failing tests: a file that cannot load (an 
 | kills / K | strength against realistic bugs |
 | which mutants survive | the requirement no test pins; name it in the record |
 | refactor failing files | coupling to internals; every failure is a false alarm a real refactor would raise |
+| rewrite failing files | coupling to choices the spec leaves open; a suite can pass the refactor and still fail here |
+| single-kill mutants | redundancy; a suite that kills as many with fewer single kills is sturdier |
 | tests, lines, seconds | cost to read and to run |
 
 A suite must pass on base with zero failures before any other number counts. Then hand the table to the blind suite judge ([judge-prompts.md](judge-prompts.md)). Strength and rewrite resistance usually trade against each other; the trial is worth running because it shows how much of one you buy with the other.

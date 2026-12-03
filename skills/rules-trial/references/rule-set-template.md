@@ -6,7 +6,7 @@ Each candidate is one short file, inlined verbatim into its writer's prompt. Sho
 
 - **Status quo.** Your current guide, condensed to the rules that bear on the spec. Without it you cannot tell whether the proposal is an improvement or only different.
 - **The proposal.** The rule set someone wants to adopt.
-- **One or two isolating variants.** Each changes exactly the disputed point and keeps everything else equal to the proposal. Typical variants: the extreme form of the proposal (ban the thing entirely), and the form people reach for when told to ban it (a cheap workaround such as magic values). An isolating variant tells you *which* rule caused the difference; without it a win could come from any line.
+- **One or two isolating variants.** Each changes exactly one disputed point and keeps everything else equal to the proposal; with several disputes in one trial, a variant that changes two of them cannot say which one mattered. Typical variants: the extreme form of the proposal (ban the thing entirely), and the form people reach for when told to ban it (a cheap workaround such as magic values). An isolating variant tells you *which* rule caused the difference; without it a win could come from any line.
 
 Four rule sets is a good ceiling: each adds one writer run and one more implementation for every judge to read.
 
@@ -28,6 +28,7 @@ Guidelines:
 - State each rule as the target behaviour. Give the concrete type shape where the dispute is about shape (`T | null`, `T | 'unlimited'`, `{kind:'keep'} | {kind:'clear'} | {kind:'set', value}`).
 - Name config switches the rule needs (stricter compiler flags, linter rules); writers add them to their config.
 - No rationale, no comparisons with other sets, no hint that a trial is running. Writers who know the stakes write to the stakes.
+- **Condensing a published skill:** keep its rule wording and its own examples; do not add examples (an added `ModelName | 'none'` collided with a model actually named "none" and was then read as a flaw of the rule). When the skill is already concise, inline its relevant sections verbatim instead of compressing them to 7–15 lines; compression is where rules get dropped (one trial lost an assertion rule, a corrupt-data rule, log-once and single-call `try` this way). Whatever you leave out, record it in the lead's notes, not in the writer's file; findings on omitted rules are not evidence about the skill.
 
 ## Example: an absence-handling trial (four sets)
 
