@@ -32,4 +32,24 @@ Bugs reviewers found in the trial implementations produced these rules:
 - Checks over "every field" are tied to the type with a mapped type over its keys.
 - Numeric config is bounded to what the runtime accepts (for example, JavaScript timers overflow above 2^31 - 1 ms and fire immediately).
 - User-facing validation messages name the field and the rule in plain words, never schema-library codes.
-- One small shared `Result<T, R>` type, with a closed `R` per port.
+- One small shared `Result<T, F>` type, with one closed, flat failure union `F` per port.
+
+## Second trial: against a project's own conventions
+
+One spec (a vendor client with timeout, cancel and size cap; a per-work store with keep/clear/set and optimistic concurrency; a transport) was implemented four times, under four rule sets. The rule sets crossed this skill's rules with a project's own on four points: the failure shape, how an absent state is spelled, option objects, and where `throw` is allowed. Three blind judges on different models scored them. There was one writer per rule set, so a difference of under a point is noise. The rule sets were condensed by the trial lead and left out some rules (the corrupt-data, log-once and single-call `try` rules), so findings on those say nothing about the skill.
+
+Demonstrated by the code, not only by the scores:
+
+- **Two writers, two failure shapes.** The rule allowed "a payload field beside `reason`", but the shared `Result<T, R extends string>` had no slot for one. One writer added a second result type for failures with data; another hand-rolled four extended shapes. The shared type now carries payload members in the same union.
+- **The best-scored failure shape was the flat one.** The lowest-scored implementation nested one port's failure union inside another's as a field. That duplicated reasons across unions and needed two mapping switches at the transport. Hence the flat-union rule.
+- **The options-object rule broke a fixed signature.** Both writers who had it turned the spec's `recordSpend(workId, usd, expectSeq)` into `recordSpend(workId, { usd, expectSeq })`, and every judge flagged the departure. Hence the exception for signatures fixed by a spec or contract.
+- **A literal on a branded string collided with a valid value.** `'none'` was a legal model name, so both writers refused `ModelName | 'none'` and used a tagged union. Hence "a literal only when the base's parser rejects it".
+- **Startup abort as a throw site held up.** The rule set without it (faults only through an invariant helper) led its writer to raise a bug fault for invalid config. Judges called that misuse. The rule set with it scored best on startup. Its "log only the error type" gave the least diagnosable fault logs, hence the authored fault message.
+
+Found by judges in several implementations, and absent from every rule set:
+
+- Retry hints and problem lists reached HTTP callers only as prose.
+- Input was validated after the store reads it should guard.
+- A base URL carrying a query string was accepted and built malformed requests.
+
+Each became a rule.

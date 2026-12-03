@@ -29,7 +29,7 @@ These rules come from a measured trial; read [`references/evidence.md`](referenc
 
 5. **Every scenario has a stable ID, a plain-language name, given / when / then, and the requirement it proves.** Scenarios are data rows run by a small runner per area, so a reviewer reads the table and can state exactly what the system promises. A table of rows is fine when every row goes through the public entry point; state that rule above the table.
 6. **One exact expected outcome per scenario.** Write the precise outcome code, shape or record. "A or B", "is defined" and "does not contain" as the only proof each mean the spec allows too much: narrow the spec, then write the scenario.
-7. **Assert only what the spec promises:** outcome codes, public result shapes, audit records, what the vendor received, required hints in a user-facing message. Log wording, sentences that are not contract, call counts, internal state (cache keys, table rows behind the port) and limits the spec does not state stay out.
+7. **Assert only what the spec promises:** outcome codes, public result shapes, audit records, what the vendor received, required hints in a user-facing message. Log wording, sentences that are not contract, call counts, internal state (cache keys, table rows behind the port) and limits the spec does not state stay out. Where the spec leaves a shape, a field order or a status open, compare only the fields it promises; whole-object equality on an open shape pins the implementation's choices and breaks on a valid rewrite.
 
 ### What must be covered
 
@@ -38,14 +38,14 @@ Checklist with examples: [`references/coverage-checklist.md`](references/coverag
 8. **Every outcome of every public operation,** including every reason in a public outcome union. A reason with no scenario is an untested promise or dead code: add the scenario or delete the reason.
 9. **Every stated limit:** lowest and highest valid value, and one step outside on each side.
 10. **Every field × action** (set, clear, keep) on every field whose states differ.
-11. **Faults per dependency operation,** never one global switch: read fails, write fails, slow past the timeout, fails partway through a multi-step flow, recovers.
-12. **Prove negative promises with an observer that would see the violation:** a vendor request counter for "never called", a second server for "redirect not followed", the server seeing the client stop for "stops reading". Run a secret-leak check (tokens, credentials, caller arguments) on every scenario.
+11. **Faults per dependency operation,** never one global switch: read fails, write fails, slow past the timeout, fails partway through a multi-step flow, recovers. When a flow calls one operation more than once (two reads of different keys), fail each call on its own: a fake that fails every read stops the flow at the first one and never exercises the second.
+12. **Prove negative promises with an observer that would see the violation:** a vendor request counter for "never called", a second server for "redirect not followed", the server seeing the client stop for "stops reading". Every observer is finite: a body or stream fake ends after a bounded number of chunks and the row asserts how many were pulled, so a regression fails the row instead of hanging or exhausting memory. Run a secret-leak check (tokens, credentials, caller arguments) on every scenario.
 13. **Narrow before you multiply:** when an operation needs more than a few scenarios per outcome, narrow its interface (enums over free values, fewer knobs) instead of adding scenarios.
 
 ### Budget and strength
 
-14. **Budget by run time, not by count:** about 5 minutes on a warm local stack, zero tolerance for flakiness (fix or quarantine within a day). Scenarios run in real time: make timeouts, windows and flush intervals configurable and set them short, since the system's clock cannot be set from outside.
-15. **Strength gate for larger changes:** run a seeded-bug set and a rename-only refactor. Every seeded bug turns a scenario red, the refactor produces zero failures, and a bug caught by only one scenario gets a second look. Method: [`references/strength-gate.md`](references/strength-gate.md).
+14. **Budget by run time, not by count:** about 5 minutes on a warm local stack, zero tolerance for flakiness (fix or quarantine within a day). Scenarios run in real time: make timeouts, windows and flush intervals configurable and set them short, since the system's clock cannot be set from outside. Short, but never short enough to cause the outcome a row is about: a row that proves "the caller's cancel stops the call" sets the timeout well above the step, or checks the signal right after cancelling, or the timeout fires anyway and hides the bug.
+15. **Strength gate for larger changes:** run a seeded-bug set, a rename-only refactor and a spec-valid rewrite (every choice the spec leaves open made differently). Every seeded bug turns a scenario red, the refactor and the rewrite produce zero failures, and a bug caught by only one scenario gets a second look. Method: [`references/strength-gate.md`](references/strength-gate.md).
 
 ## Steps
 

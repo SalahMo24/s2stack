@@ -52,6 +52,20 @@ Two real trials run with this method. Domain detail is removed; the spec in both
 - The judge, given the measurements, ranked the strategies the same way the matrix does; a judge reading code alone tends to reward the suite that looks most thorough.
 - The adopted strategy is in sibling skill `golden-tests`: black-box golden scenarios through the public entry.
 
+## 3. Conventions and test strategy against a project's own rules
+
+**Question.** A project with its own charter (closed tagged error unions, no optional fields, faults only through an invariant helper, few tests at interfaces) disputed five points with `coding-conventions` and `golden-tests`. A conventions trial took disputes 1–4, with four rule sets and three blind judges on three models. A test trial took dispute 5, with three suites, 15 mutants, a rename refactor and two blind judges.
+
+**What the code showed, beyond the scores.** Writers under `coding-conventions` changed a signature the spec fixed, to satisfy the options-object rule. They invented a second result type because the shared `Result` had no payload slot. Both writers refused a literal state that collided with a valid value. Each finding is now a rule fix in `coding-conventions`.
+
+**What the test trial showed.** Golden and "few tests plus the coverage checklist" tied on kills. "Few tests" without the checklist missed a fail-open bug. The rename refactor broke none of the three suites, but the judges found one suite pinning shapes the spec left open. That suite's condensation had dropped `golden-tests` rule 7. Two harness defects hid real results: short timeouts masked a cancel bug, and an endless fake crashed a worker that the run loop recorded as a pass.
+
+**Lessons.**
+- **The lead's condensation is an unblinded step.** Here it dropped rules and added an example that became a finding. List every omission, add nothing, and discount findings on omitted rules.
+- **A rename refactor cannot catch over-specification.** Add a spec-valid rewrite to the benchmark.
+- **Check every run is complete before reading kills,** and re-run anomalies before the judges see the numbers.
+- **One writer per rule set leaves differences under a point within the noise.** The artefacts (a changed signature, an invented type, a crash) carried the verdicts; the averages did not.
+
 ## Cost
 
 | trial | agent runs |
@@ -59,3 +73,4 @@ Two real trials run with this method. Domain detail is removed; the spec in both
 | conventions, 4 rule sets, 2 judges | 6 |
 | test strategies, 3 suites, mutant author, 1 judge | 5, plus the run loop |
 | either, with a re-run after fixing a spec ambiguity | up to 9 |
+| both together: 4 writers, 3 judges; 3 suites, mutant author, 2 judges | 15, plus the run loop |

@@ -67,7 +67,7 @@ describe("orders", () => {
           body: JSON.stringify(s.when.body),
         });
         expect(res.status).toBe(s.then.status);
-        expect(await res.json()).toEqual(s.then.body);
+        expect(await res.json()).toMatchObject(s.then.body);   // promised fields only (rule 7)
         expect(vendor.received()).toEqual(s.then.vendorReceived);
         expect(vendor.harnessErrors()).toEqual([]);
         expectNoSecrets([await system.logs(), JSON.stringify(vendor.received())], system.secrets); // rule 12, every row
@@ -82,6 +82,7 @@ describe("orders", () => {
 Notes:
 
 - Start the system the way it runs (built artefact, real config loading), with timeouts and windows set short through configuration (rule 14). Starting once per area and resetting fakes per row is fine when start-up is slow.
+- `then.body` lists the fields the spec promises, and the runner compares only those. Use whole-object equality only where the spec fixes the whole shape; otherwise a spec-valid rewrite that adds a field or orders a list differently fails every row.
 - `expectNoSecrets` scans every captured output (logs, responses, what vendors received) for the tokens and credentials the harness issued.
 - For a library, the "system" is the package's index: import only from it, and the scenario's `when` is a call on its exported API.
 
@@ -168,6 +169,8 @@ Prefer a real container (database, cache) and inject faults at the network or wi
 export type StoreOperation = "getStock" | "reserveStock" | "saveOrder";
 export type StoreFault = "fail" | { delayMs: number } | { failAfterCalls: number };
 export type StoreFaults = Partial<Record<StoreOperation, StoreFault>>;
+// When one operation reads several keys in a flow (settings, then history), key the fault by
+// operation and key as well, so "the second read fails" is a row of its own.
 
 export async function storeFake(seed: Record<string, number>, faults: StoreFaults) {
   // Serve the store's protocol (or its HTTP API) on an ephemeral port.

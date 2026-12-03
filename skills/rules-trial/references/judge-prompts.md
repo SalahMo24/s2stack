@@ -4,7 +4,7 @@ Two reusable prompts: one for judging implementations written under competing co
 
 ## Conventions judge
 
-Run it twice, on two different models, in parallel. Different models disagree in useful places; one model twice mostly agrees with itself.
+Add one dimension per disputed rule (for example "failure shape" or "startup and faults" in a trial about error handling), worded neutrally: in practice those dimensions decide the verdicts, and general dimensions blur them. Run it twice, on two different models, in parallel. Different models disagree in useful places; one model twice mostly agrees with itself.
 
 ```text
 You are reviewing N implementations of the same spec, written independently.
@@ -35,6 +35,7 @@ what a careful senior reviewer would accept in production, not against each othe
 
 For each implementation give: the seven scores, an overall score (1-10, your judgment,
 not an average), and the single change that would most improve it.
+When you mark a shape down, name the concrete misuse it allows; a deduction without one is a preference, and say so.
 Then give a ranking, best first, with one sentence per place saying what decided it.
 
 Output: a table (module x dimension + overall), then per module the bug list and the
@@ -57,8 +58,8 @@ SPEC:
 
 MEASUREMENTS (from running every suite against the base implementation, K seeded bugs
 and one behaviour-preserving refactor):
-<table: suite, bugs killed / K, which bugs survived, suite files failing on the refactor
-/ total files, test count, lines of test code, run time>
+<table: suite, bugs killed / K, which bugs survived, single-kill bugs, suite files failing on
+the refactor and on the spec-valid rewrite / total files, test count, lines of test code, run time>
 
 Grade each suite 1-10 on:
 1. Reviewability: could a reviewer read the suite and know which requirements are

@@ -104,15 +104,15 @@ async function fetchFlags(id: string): Promise<Flag[]> {
 }
 
 // good: the failure is in the signature with closed reasons, and handled exhaustively
-type FlagCheckReason = 'unavailable' | 'cancelled';
-// fetchFlags(id, signal): Promise<Result<Flag[], FlagCheckReason>>
+type FlagCheckFailure = { reason: 'unavailable' } | { reason: 'cancelled' };
+// fetchFlags(id, signal): Promise<Result<Flag[], FlagCheckFailure>>
 
 const check = await fetchFlags(id, signal);
 if (check.ok) return decide(check.value);
 switch (check.reason) {
   case 'unavailable': return fallback();
   case 'cancelled': return fail('cancelled');
-  default: return assertNever(check.reason);
+  default: return assertNever(check);
 }
 
 // bad: the type still allows empty, so the assertion hides it
