@@ -81,10 +81,12 @@ Do not read or list <abs path>/suites/.
    output is identical to base, and the rewrite differs only in choices the spec leaves open.
    Replace any mutant that is not observable.
 5. Write variants/MUTANTS.md: a table of id, base file:line, change, spec requirement
-   broken; then a section listing every rename and move in the refactor.
+   broken; then a section listing every rename and move in the refactor; then a section
+   listing every open choice the rewrite made differently, with the spec line that leaves
+   it open.
 
 Done when every mutant compiles and is observable, the refactor is observably identical,
-and MUTANTS.md is complete. Report the table.
+the rewrite differs only in choices the spec leaves open, and MUTANTS.md is complete. Report the table.
 ```
 
 A mutant that no spec requirement forbids measures the suite's coupling, not its strength; drop it. A mutant that compiles but cannot be observed through the public entry is unkillable by any black-box suite; drop it too.
@@ -108,8 +110,9 @@ for s in suites/suite-*; do
   for v in base variants/mutant-* variants/refactor variants/rewrite; do
     if [ "$v" = base ]; then root="$T/impl/src"; name=base; else root="$T/$v"; name=$(basename "$v"); fi
     start=$(date +%s)
+    rm -f "$T/.runs/$suite-$name.json"   # never read a previous run's numbers
     IMPL_ROOT="$root" npx jest "$s" --json --outputFile="$T/.runs/$suite-$name.json" >"$T/.runs/$suite-$name.log" 2>&1
-    rc=$?   # non-zero with zero failed tests means a crash: the row is INVALID
+    rc=$?   # classify with the rules below the snippet; rc alone does not decide
     secs=$(( $(date +%s) - start ))
     node -e '
       const r = require(process.argv[1]);
@@ -121,7 +124,12 @@ for s in suites/suite-*; do
 done
 ```
 
-A run counts only when it is complete: compare each run's total test count and file count with base, and treat a shortfall, a non-zero exit with no failed test, or a run over ten times base as **INVALID**. Re-run it alone and find the cause before reading the matrix. A test that hangs on an endless fake can exhaust a worker's memory; the runner then drops that file's results, and a loop that reads only `numFailedTests` records the crash as a pass. Tell suite writers that every fake stream must end.
+Classify each row before reading the matrix:
+
+- **Suite failure** (counts as a kill, or as a refactor or rewrite break): `numFailedTests > 0`, or `numFailedTestSuites > 0` with a load or import error for that file in the `.log`. A refactor that moves an internal import a suite relies on looks like this: the file fails to load, reports no tests, and the exit code is non-zero. That is a real break, not a crash.
+- **INVALID** (re-run alone, find the cause, then classify): no JSON written; `numTotalTestSuites` below base; a non-zero exit with `numFailedTests === 0` and `numFailedTestSuites === 0`; a worker crash or out-of-memory message in the `.log`; or a run over ten times base.
+
+ A test that hangs on an endless fake can exhaust a worker's memory; the runner then drops that file's results, and a loop that reads only `numFailedTests` records the crash as a pass. Tell suite writers that every fake stream must end.
 
 Record failing files separately from failing tests: a file that cannot load (an import the refactor moved) reports zero tests, which hides the break in a test count. Then add per suite: lines of test code (`wc -l`), mutants killed out of K, how many mutants only one test killed, and failing files on the rewrite.
 

@@ -1,6 +1,6 @@
 ---
 name: golden-tests
-description: Write, review or migrate a service's or module's merged tests as a golden suite, a black-box behavioural contract driven only through the public entry point, as data-row scenarios with given/when/then, one exact outcome each, faults per dependency operation, and a seeded-bug plus rename-refactor strength gate. Use when adding tests for a behaviour change, deciding what tests to merge, reviewing a test diff, faking a vendor or store, or replacing unit/integration/contract specs. Do NOT use for throwaway prototypes, for the tests you write to build or check a change (verify-behavior-change), or to compare whole rule sets (rules-trial).
+description: Write, review or migrate a service's or module's merged tests as a golden suite, a black-box behavioural contract driven only through the public entry point, as data-row scenarios with given/when/then, one exact outcome each, faults per dependency operation, and a strength gate of seeded bugs, a rename refactor and a spec-valid rewrite. Use when adding tests for a behaviour change, deciding what tests to merge, reviewing a test diff, faking a vendor or store, or replacing unit/integration/contract specs. Do NOT use for throwaway prototypes, for the tests you write to build or check a change (verify-behavior-change), or to compare whole rule sets (rules-trial).
 ---
 
 # Golden tests
@@ -44,7 +44,7 @@ Checklist with examples: [`references/coverage-checklist.md`](references/coverag
 
 ### Budget and strength
 
-14. **Budget by run time, not by count:** about 5 minutes on a warm local stack, zero tolerance for flakiness (fix or quarantine within a day). Scenarios run in real time: make timeouts, windows and flush intervals configurable and set them short, since the system's clock cannot be set from outside. Short, but never short enough to cause the outcome a row is about: a row that proves "the caller's cancel stops the call" sets the timeout well above the step, or checks the signal right after cancelling, or the timeout fires anyway and hides the bug.
+14. **Budget by run time, not by count:** about 5 minutes on a warm local stack, zero tolerance for flakiness (fix or quarantine within a day). Scenarios run in real time: make timeouts, windows and flush intervals configurable and set them short, since the system's clock cannot be set from outside. Short, but never short enough to cause the outcome a row is about: a row that proves "the caller's cancel stops the call" sets the timeout well above the step, or the timeout fires anyway and hides the bug. Observe the cancel where the boundary sees it: a scripted vendor server records the client closing the connection before the timeout could fire; where the public entry takes a dependency as a parameter, its fake checks the signal right after the cancel.
 15. **Strength gate for larger changes:** run a seeded-bug set, a rename-only refactor and a spec-valid rewrite (every choice the spec leaves open made differently). Every seeded bug turns a scenario red, the refactor and the rewrite produce zero failures, and a bug caught by only one scenario gets a second look. Method: [`references/strength-gate.md`](references/strength-gate.md).
 
 ## Steps

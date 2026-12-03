@@ -38,7 +38,7 @@ type Scenario = {
   requirement: string;
   given: { vendor: VendorScript; storeFaults: StoreFaults; seed: Record<string, number> };
   when: { method: "POST" | "GET"; path: string; body: unknown };
-  then: { status: number; body: unknown; vendorReceived: unknown[] };
+  then: { status: number; body: Record<string, unknown>; vendorReceived: unknown[] };   // body: promised fields only
 };
 
 export const scenarios: Scenario[] = [
@@ -82,7 +82,7 @@ describe("orders", () => {
 Notes:
 
 - Start the system the way it runs (built artefact, real config loading), with timeouts and windows set short through configuration (rule 14). Starting once per area and resetting fakes per row is fine when start-up is slow.
-- `then.body` lists the fields the spec promises, and the runner compares only those. Use whole-object equality only where the spec fixes the whole shape; otherwise a spec-valid rewrite that adds a field or orders a list differently fails every row.
+- `then.body` lists the fields the spec promises, and the runner compares only those. Use whole-object equality only where the spec fixes the whole shape; otherwise a spec-valid rewrite that adds a field fails every row. `toMatchObject` tolerates extra object fields but still checks array order: where the spec leaves a list's order open, sort both sides before comparing, or assert `expect.arrayContaining(expected)` together with the length.
 - `expectNoSecrets` scans every captured output (logs, responses, what vendors received) for the tokens and credentials the harness issued.
 - For a library, the "system" is the package's index: import only from it, and the scenario's `when` is a call on its exported API.
 

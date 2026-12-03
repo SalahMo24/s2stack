@@ -35,7 +35,7 @@ Then tabulate:
 
 ## A run counts only when it is complete
 
-Before reading any verdict, check each run: the number of tests that ran equals the original's count, every test file reported, and the runner did not exit non-zero without a failing test. A run that fails these checks, or that takes more than about ten times the original's time, is **invalid**: a test that hangs or exhausts memory can drop a whole file's results, and a runner that counts only failed tests records the crash as a pass. Re-run an invalid variant alone and fix the cause (usually an endless fake) before judging.
+Before reading any verdict, check each run: every test file reported, and the runner did not exit non-zero without a failing test or a file that failed to load. A file that fails to load (an import a refactor moved) is a real failure of that variant, not an invalid run. A run with missing file results, a worker crash or out-of-memory message, a non-zero exit with nothing failed, or a time over about ten times the original's is **invalid**: a test that hangs or exhausts memory can drop a whole file's results, and a runner that counts only failed tests records the crash as a pass. Re-run an invalid variant alone and fix the cause (usually an endless fake) before judging.
 
 ## Pass criteria
 

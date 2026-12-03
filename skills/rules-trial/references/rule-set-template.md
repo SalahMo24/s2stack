@@ -28,7 +28,7 @@ Guidelines:
 - State each rule as the target behaviour. Give the concrete type shape where the dispute is about shape (`T | null`, `T | 'unlimited'`, `{kind:'keep'} | {kind:'clear'} | {kind:'set', value}`).
 - Name config switches the rule needs (stricter compiler flags, linter rules); writers add them to their config.
 - No rationale, no comparisons with other sets, no hint that a trial is running. Writers who know the stakes write to the stakes.
-- **Condensing a published skill:** keep its rule wording and its own examples; do not add examples (an added `ModelName | 'none'` collided with a model actually named "none" and was then read as a flaw of the rule). Record in the lead's notes, not in the writer's file, every rule the 7–15 lines left out; findings on omitted rules are not evidence about the skill.
+- **Condensing a published skill:** keep its rule wording and its own examples; do not add examples (an added `ModelName | 'none'` collided with a model actually named "none" and was then read as a flaw of the rule). When the skill is already concise, inline its relevant sections verbatim instead of compressing them to 7–15 lines; compression is where rules get dropped (one trial lost an assertion rule, a corrupt-data rule, log-once and single-call `try` this way). Whatever you leave out, record it in the lead's notes, not in the writer's file; findings on omitted rules are not evidence about the skill.
 
 ## Example: an absence-handling trial (four sets)
 

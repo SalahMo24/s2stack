@@ -1,6 +1,6 @@
 # Worked examples
 
-Two real trials run with this method. Domain detail is removed; the spec in both was the two-part shape in [spec-template.md](spec-template.md): a vendor client with timeout, cancel and size cap, and a per-user store with keep/clear/set updates and outage handling.
+Three real trials run with this method. Domain detail is removed; the spec in the first two was the two-part shape in [spec-template.md](spec-template.md): a vendor client with timeout, cancel and size cap, and a per-user store with keep/clear/set updates and outage handling. The third added a transport part.
 
 ## 1. Conventions trial: absence and error handling
 
@@ -54,7 +54,7 @@ Two real trials run with this method. Domain detail is removed; the spec in both
 
 ## 3. Conventions and test strategy against a project's own rules
 
-**Question.** A project with its own charter (closed tagged error unions, no optional fields, faults only through an invariant helper, few tests at interfaces) disputed five points with `coding-conventions` and `golden-tests`. A conventions trial took disputes 1–4, with four rule sets and three blind judges on three models. A test trial took dispute 5, with three suites, 15 mutants, a rename refactor and two blind judges.
+**Question.** A project with its own charter (closed tagged error unions, no optional fields, faults only through an invariant helper, few tests at interfaces) disputed five points with `coding-conventions` and `golden-tests`. A conventions trial took disputes 1–4, with four rule sets and three blind judges on three models of one family, the same family as the writers. A test trial took dispute 5, with three suites, 15 mutants, a rename refactor and two blind judges.
 
 **What the code showed, beyond the scores.** Writers under `coding-conventions` changed a signature the spec fixed, to satisfy the options-object rule. They invented a second result type because the shared `Result` had no payload slot. Both writers refused a literal state that collided with a valid value. Each finding is now a rule fix in `coding-conventions`.
 

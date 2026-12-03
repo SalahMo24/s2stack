@@ -34,7 +34,7 @@ Detail and examples: [`references/absence-and-errors.md`](references/absence-and
 ## Errors as values
 
 - Classify with one question: can this happen in production with correct code and valid config? **Yes** (network, vendor status or body, caller input, clock, concurrency, quota, a store being down) is an expected failure, returned. **No** (unreachable branch, broken invariant on your own data) is a bug, thrown.
-- Return expected failures as `{ ok: false; reason }` with one small shared `Result` type and a closed set of reasons per port, named for what the caller can do. A failure that carries data the caller acts on (`retryAfterMs`, `expected`/`actual`, a problem list) is a member of the same union, not a second result type. No error classes. An async function never rejects on purpose.
+- Return expected failures as `{ ok: false; reason }` with one small shared `Result` type and a closed set of reasons per port, named for what the caller can do. A failure that carries data the caller acts on (`retryAfterMs`, `expected`/`actual`, a problem list) is a member of the same union, not a second result type. No error classes for expected failures; the one fault class is for bug assertions. An async function never rejects on purpose.
 - One condition, one channel: a method reports a condition by value or by throw, never both; sibling methods on a port agree.
 - Convert throw to value once, in the adapter. A `try` wraps exactly one call into an external dependency and none of your own code (no parsing, mapping, logging or branching inside it). Because nothing of yours is inside, its `catch` maps every error to the port's closed reasons (`cancelled` when the caller's signal aborted, else for example `unavailable`) and logs the error's type once. No rethrow.
 - Translate a reason only where the vocabulary changes, in one exhaustive `switch`; a layer that cannot decide passes the result through.
@@ -42,8 +42,8 @@ Detail and examples: [`references/absence-and-errors.md`](references/absence-and
 - Validate the caller's input before the reads and calls it guards, so a store outage never hides a bad request.
 - Data a caller acts on stays a field through every layer, including the transport: a retry hint or a list of problems goes into the response body as data, never only into the message text.
 - A call that accepts an abort signal has a distinct `cancelled` reason.
-- `throw` in three places only: bug assertions (`assertNever`, broken invariant), aborting startup on invalid config, and a transport adapter turning a value into a protocol status. Bug assertions throw one fault type with an authored constant message; invalid config is never a bug assertion: the parser returns a result and the composition root aborts.
-- One last-resort handler per process boundary (request, task, unhandled rejection). Everything it catches is a bug to fix; it is counted and alerted on, and logged with its type and, for your own fault type, its authored message.
+- `throw` in three places only: bug assertions (`assertNever`, broken invariant), aborting startup on invalid config, and a transport adapter turning a value into a protocol status. Bug assertions throw the one fault class with an authored constant message; invalid config is never a bug assertion: the parser returns a result, and the composition root aborts startup for config the whole process needs, or marks an isolated module unavailable for config only that module needs (see startup isolation below).
+- One last-resort handler per process boundary (request, task, unhandled rejection). Everything it catches is a bug to fix; it is counted and alerted on, and logged with its type and, for your own fault class, its authored message.
 
 ## Logging
 
@@ -76,7 +76,8 @@ Detail: [`references/modules-and-deployment.md`](references/modules-and-deployme
 - Honest names: `validate*`/`assert*` throw or return nothing, `is*`/`has*`/`can*` return a boolean and change nothing; a conditional write says so and returns whether it applied. Rename when behaviour changes.
 - One name per concept through every layer.
 - Helpers return what they found; they do not push into a caller's array.
-- More than five parameters, or adjacent swappable parameters of one primitive type, become an options object, unless the signature is fixed by a spec or a published contract. Branded parameter types (`Usd`, `Seq`) also make swaps a compile error.
+- More than five parameters, or adjacent swappable parameters of one primitive type, become an options object, unless the signature is fixed by a spec or a published contract. Branded parameter types (`Usd`, `Seq`) also make swaps a compile error; where outside callers supply such a value, export the parser or constructor that mints it.
+- Money and other exact decimals use integer minor units (or a decimal type), converted once at the boundary; never a float compared with a tolerance.
 - A bare offset (`+ 1`) gets a named constant; an invisible or look-alike character is written as an escape.
 
 Compiler and lint settings that enforce most of this, and what stays review-only: [`references/enforcement.md`](references/enforcement.md).
