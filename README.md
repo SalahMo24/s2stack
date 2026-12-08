@@ -17,13 +17,14 @@ The conventions here were not picked by taste. The disputed ones were settled wi
 | [`golden-tests`](skills/golden-tests/SKILL.md) | Merge only black-box behaviour tests that would survive a rewrite in another language; keep development tests off the main branch |
 | [`code-style-review`](skills/code-style-review/SKILL.md) | Review a diff against ten style rules with a fresh reviewer agent, and triage the findings |
 | [`subagent-orchestration`](skills/subagent-orchestration/SKILL.md) | Run a multi-slice change through subagents: plan folder, brief, verify and commit each slice, independent reviews |
+| [`state-placement`](skills/state-placement/SKILL.md) | Decide where each piece of entity state lives in a Postgres schema (status, guard, child table, derived, cache, history) and keep transitions and decisions consistent under concurrency |
 | [`rules-trial`](skills/rules-trial/SKILL.md) | Settle a disputed convention with a blind, measured experiment instead of opinion |
 
 ## How they fit
 
 1. **Plan:** `plan-behavior-change`, with `sheep-fence` for the neighbours of the change and `edge-case-triage` for which failure cases earn code (and for grading a bug report before it is planned).
 2. **Baseline:** `verify-behavior-change` captures what the system does today.
-3. **Build:** `implement-behavior-change`, run slice by slice through `subagent-orchestration`, writing code to `coding-conventions`.
+3. **Build:** `implement-behavior-change`, run slice by slice through `subagent-orchestration`, writing code to `coding-conventions` and placing lifecycle state with `state-placement`.
 4. **Prove:** the behaviour contract becomes scenarios in `golden-tests`; `verify-behavior-change` compares the candidate with the baseline.
 5. **Review:** `code-style-review` and an independent checklist review, then one fix pass.
 6. **Disagree productively:** when the team disputes a convention, run `rules-trial`.
