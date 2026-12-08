@@ -12,6 +12,7 @@ The conventions here were not picked by taste. The disputed ones were settled wi
 | [`verify-behavior-change`](skills/verify-behavior-change/SKILL.md) | Capture today's behaviour before editing and compare the candidate case by case |
 | [`implement-behavior-change`](skills/implement-behavior-change/SKILL.md) | Implement against that contract in slices, verifying after each |
 | [`sheep-fence`](skills/sheep-fence/SKILL.md) | Find the neighbouring flows, users and consumers a change can hit without calling the new code, and give each a cheap check |
+| [`edge-case-triage`](skills/edge-case-triage/SKILL.md) | Decide whether an edge case, guardrail or bug is worth code, which response fits and which layer owns it; grade a bug report (severity, occurrence, detection) and measure it before fixing |
 | [`coding-conventions`](skills/coding-conventions/SKILL.md) | Write code with no hidden absence (no `null`/`undefined`, named states), errors as values, one deployable by default |
 | [`golden-tests`](skills/golden-tests/SKILL.md) | Merge only black-box behaviour tests that would survive a rewrite in another language; keep development tests off the main branch |
 | [`code-style-review`](skills/code-style-review/SKILL.md) | Review a diff against ten style rules with a fresh reviewer agent, and triage the findings |
@@ -20,7 +21,7 @@ The conventions here were not picked by taste. The disputed ones were settled wi
 
 ## How they fit
 
-1. **Plan:** `plan-behavior-change`, with `sheep-fence` for the neighbours of the change.
+1. **Plan:** `plan-behavior-change`, with `sheep-fence` for the neighbours of the change and `edge-case-triage` for which failure cases earn code (and for grading a bug report before it is planned).
 2. **Baseline:** `verify-behavior-change` captures what the system does today.
 3. **Build:** `implement-behavior-change`, run slice by slice through `subagent-orchestration`, writing code to `coding-conventions`.
 4. **Prove:** the behaviour contract becomes scenarios in `golden-tests`; `verify-behavior-change` compares the candidate with the baseline.
