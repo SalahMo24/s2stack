@@ -63,6 +63,9 @@ For every "never", "not", "only" in the spec, name the observer that would see a
 
 - [ ] Each row asserts one exact outcome.
 - [ ] No row asserts log wording, call counts, internal state or an unstated limit.
-- [ ] No row compares a whole object whose shape, field order or status the spec leaves open.
+- [ ] No row compares a whole object whose shape, field order or status the spec leaves open, or compares serialised bytes instead of decoded fields.
+- [ ] Process and CLI output is asserted by the promised name, code or number, not by sentence.
+- [ ] Given state comes through the public entry point; direct store writes are limited to states only waiting can reach.
+- [ ] Rows sharing a running system cannot together reach one of the product's limits (caps, quotas, rate limits).
 - [ ] A row that proves cancellation cannot pass because a short timeout fired instead.
 - [ ] Every row names its requirement.
