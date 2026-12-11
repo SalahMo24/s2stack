@@ -39,13 +39,13 @@ Load no other skills: the engineering guide (or, without one, `coding-convention
 - **Behaviour contract:** every contract case your slice touches must hold. Keep every assertion as strong as you found it; a case that cannot hold is a stop-and-report.
 - **No speculative scope:** add only the flags, settings, interfaces, abstractions or hooks the plan lists.
 - **Tests prove guarantees:** each guarantee in your slice gets a test that fails if the guarantee breaks.
-- **Test budget:** run build, lint and tests for what you touched. Run <slow suite> only if your slice says so.
+- **Test budget:** run build, lint and your development tests for what you touched. Do not run the golden suite: the lead runs it once when every slice is in.
 - **Local only:** never touch a remote system, a production credential or a shared environment.
 - **Two failed attempts** at the same problem: stop and report what you tried and learned.
 
 ## Done means
 
-From `<absolute root>`: `<build command>` and `<lint command>` pass; `<test commands>` pass for everything you touched; <slow suite> if your slice requires it. Every item of the engineering guide's review checklist holds for the files you changed.
+From `<absolute root>`: `<build command>` and `<lint command>` pass; `<development test commands>` pass for everything you touched. Every item of the engineering guide's review checklist holds for the files you changed.
 
 ## Report back (your final message)
 

@@ -125,6 +125,6 @@ the rows that catch both.
 
 The fence runs during planning, inside `plan-behavior-change`: its journeys become that plan's
 preserve cases. `verify-behavior-change` runs the fence checks on the baseline and the candidate,
-and `implement-behavior-change` re-runs them after each slice. A fence check that states product
+and they run again once on the finished candidate, beside the golden suite. A fence check that states product
 behaviour (a user population reaching a business outcome, not "request routed to service X") is a
 candidate golden scenario: propose it to `golden-tests` so it outlives this change.

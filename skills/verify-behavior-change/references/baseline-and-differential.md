@@ -1,6 +1,6 @@
 # Baseline and differential verification
 
-Read when creating or reusing a baseline harness, comparing revisions or qualifying an oracle. Keep the loop small enough to run after every slice.
+Read when creating or reusing a baseline harness, comparing revisions or qualifying an oracle. After each slice, run only the cases that slice touches; the full capture runs once, on the finished candidate.
 
 ## 1. Useful coverage before editing
 

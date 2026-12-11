@@ -50,9 +50,9 @@ Checklist with examples: [`references/coverage-checklist.md`](references/coverag
 ## Steps
 
 1. List the public operations the change touches and each one's closed outcome set. Open outcomes or free-form inputs: narrow first (rule 13).
-2. Write the scenario table before the runner: [`references/scenario-format.md`](references/scenario-format.md) has the template, a runner sketch, a scripted vendor server and a per-operation store fake.
+2. Write the scenario table from the behaviour contract before the implementation, ideally by someone who does not write the code, then the runner: [`references/scenario-format.md`](references/scenario-format.md) has the template, a runner sketch, a scripted vendor server and a per-operation store fake.
 3. Walk the coverage checklist for what changed; each unchecked item becomes a row or a recorded reason it does not apply.
-4. Run the suite; confirm it is within budget and stable across repeated runs.
+4. Run the suite once the whole change is built, not after each slice or module: it is the black-box check of the finished system, and slices are checked with build, lint and development tests. Confirm it is within budget and stable across repeated runs.
 5. For a larger change, run the strength gate.
 6. Before merge, delete development tests. Migrating an existing suite: [`references/migrating-existing-tests.md`](references/migrating-existing-tests.md).
 

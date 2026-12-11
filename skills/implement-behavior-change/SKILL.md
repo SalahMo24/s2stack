@@ -30,9 +30,11 @@ Done when the baseline exists and the slice list matches approved scope.
 Each slice leaves a complete invariant checkable (normalisation, decision, persistence and wiring as needed) and is small enough for one agent.
 
 1. **Hand off** each slice to a fresh agent with a written brief per `subagent-orchestration`: the plan and contract revision, the case IDs the slice must satisfy, files in scope, approved scope additions, the commands to run. The brief, not your conversation, is its whole context.
-2. **Verify** as the orchestrator, never on the agent's word: build and type-check, run the slice's cases through `verify-behavior-change`, and check the lockfile and dependency changes match the brief.
+2. **Verify** as the orchestrator, never on the agent's word: build and type-check, run the slice's development tests and give its cases a verdict through `verify-behavior-change`, and check the lockfile and dependency changes match the brief.
 3. **Judge verdicts.** Preserve cases come back `same`; intended changes come back `intended difference (ID)`. An `unexpected difference` stops the slice: diagnose source, fixture, environment, code or contract. Never bless the candidate by regenerating a capture; a genuinely wrong expectation changes only through a contract revision with independent evidence.
 4. **Commit** the slice yourself once it verifies, referencing its case IDs, and record it in the plan folder's progress notes.
+
+When every slice is in, run the golden suite once against the built system (and the strength gate for larger changes); it is not run per slice.
 
 If a slice needs a broader schema, policy or interface change, surface the concrete delta before dependent work.
 

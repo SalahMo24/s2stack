@@ -5,7 +5,7 @@ description: Capture what the unchanged code does before product edits, then re-
 
 # Verify a behaviour change
 
-Verification starts before coding and runs after every slice. This skill owns the [behaviour contract](references/behavior-contract.md) shared by planning and implementation. Read [baseline and differential verification](references/baseline-and-differential.md) when building a harness, comparing revisions or qualifying an oracle.
+Verification starts before coding, checks each slice cheaply, and proves the whole change once at the end. This skill owns the [behaviour contract](references/behavior-contract.md) shared by planning and implementation. Read [baseline and differential verification](references/baseline-and-differential.md) when building a harness, comparing revisions or qualifying an oracle.
 
 ## 1. Capture the baseline on the unchanged revision
 
@@ -31,9 +31,9 @@ Done when every essential case has a recorded baseline observation on a named re
 
 This table selects **development evidence**. Which tests get merged follows `golden-tests`: contract cases become golden scenarios; baseline and candidate captures stay development evidence. Internal call counts alone never establish a regression.
 
-## 3. Verdict per case after every slice
+## 3. Verdict per case
 
-Re-run the same capture on the candidate with reset, equivalent inputs. Give each case exactly one **verdict**:
+After each slice, give a verdict only to the cases that slice touches, using the cheapest development evidence (unit, integration, a focused capture). The full capture and the golden suite run once, on the finished candidate (section 4). Re-run the capture on the candidate with reset, equivalent inputs. Give each case exactly one **verdict**:
 
 - `same`: the candidate matches the baseline.
 - `intended difference (ID)`: the difference is the one the named intended-change case specifies, and matches its expected outcome.
@@ -43,6 +43,6 @@ A case that did not run, was skipped or was interrupted is `blocked` or `unknown
 
 ## 4. Final evidence
 
-Run the required cases on the final build. Report baseline and candidate revisions, contract revision, per-case verdicts, coverage limits, detection-control evidence, commands and blockers. Pass means the right case ran against the right artifact and its assertion held; a documented unverified case is not a pass and not a production sign-off.
+Run the full capture and the golden suite once, on the final build; this is the black-box proof of the change. Report baseline and candidate revisions, contract revision, per-case verdicts, coverage limits, detection-control evidence, commands and blockers. Pass means the right case ran against the right artifact and its assertion held; a documented unverified case is not a pass and not a production sign-off.
 
 Keep observations, comparisons and the capture scripts that produced them in the plan folder: it is merged with the feature as evidence, and CI never runs it. Development test code lives only on the feature branch and is deleted before merge (`golden-tests` rule 2). Remove a test only when its invariant has a demonstrated surviving home or the behaviour is explicitly retired.
