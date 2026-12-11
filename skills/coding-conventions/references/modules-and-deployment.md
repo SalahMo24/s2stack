@@ -11,6 +11,7 @@ Failure isolation comes from bulkheads, applied per module:
 - **Timeouts** on every outbound call and on each module call as a whole.
 - **Concurrency limits** per module, so a slow dependency cannot take all workers.
 - **Abort signals** passed down every call, so a caller giving up stops the work (and is reported as `cancelled`).
+- **Derived deadlines.** Where correctness needs one deadline to outlast others, derive it, never set it by hand in another file. A window that treats in-flight work as stale must exceed reserve + vendor call + record write + margin; a shutdown drain must exceed the longest work it lets finish. Compute both from the same named constants and fail startup if a relation breaks, so raising one timeout cannot silently invalidate another. Work detached from the request's cancellation (to record a vendor's answer after the caller left) still gets its own deadline: a store timeout bounds a statement, not waiting for a pool connection.
 - **Startup isolation:** each module's config is parsed separately; a module with invalid config is marked unavailable (and reports so, with its name and the problem variable names, never values) while the service starts and the other modules serve. Only config the whole service needs aborts startup.
 
 ### When a separate deployment is justified
@@ -35,6 +36,7 @@ Declare per module which modules and libraries it may import, as a lint allow-li
 - **Expected outcomes are in every port's signature**, not only repositories: not found, already done, refused because the state moved, upstream unavailable.
 - **Decision code is plain code:** no framework, no I/O, no logging, no clock read. Facts in, decision out. A rule guarding one aggregate's own transition is a model method.
 - **Build only what has a caller now.** One implementation needs no interface beyond its port. A closed tagged union with an exhaustive `switch` beats a registry or a class hierarchy.
+- **Contract packages, one interface per functionality.** A module publishes interfaces and the value types they use in a small contract package. Callers import only that package; only the composition root imports the implementation. When a module offers several things with little overlap (sending a code, checking a code; starting a session, refreshing it), each is its own interface, so a caller or a fake implements only what it uses and a later split of the module does not change any caller. Pure functions and value types inside a module are not wrapped in interfaces.
 - **Wiring is bound once,** in one composition root. A circular import between modules means the design is wrong; restructure.
 
 ## Domain model

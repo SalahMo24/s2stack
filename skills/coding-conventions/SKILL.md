@@ -62,6 +62,8 @@ Detail: [`references/modules-and-deployment.md`](references/modules-and-deployme
 - One deployable by default: modules behind strict in-process contracts, isolated by per-module bulkheads (timeouts, concurrency limits, abort signals, startup isolation so one misconfigured module is unavailable while the service starts).
 - A separate deployment needs a stated, concrete reason (unboundable CPU or memory, a native dependency, a credential that must not share a process, a different scaling profile). Keep the in-process contract so a split is a deployment change, not a rewrite.
 - Enforce module separation by imports: a lint allow-list per module.
+- Modules talk through contract packages: a module exposes its interfaces and the value types they use in a small contract package; callers import that, never the implementation, and only the composition root builds concrete types. One interface per functionality: when a module offers several things with little overlap, each gets its own interface, and a caller depends only on the one it uses.
+- Derive dependent deadlines from their parts: when one timeout must outlast others (a stale-work window, a shutdown drain), compute it from the parts it covers plus a margin and assert the relation at startup. Work detached from the caller's cancellation still gets its own deadline.
 - Ports and adapters: no storage mechanics in an application handler; format and vendor adapters know nothing of the domain; expected outcomes are in every port's return type.
 - A lifecycle is one transition map owned by the model; every status change asks it.
 - `create` validates; rehydrating a stored record does not, so a tightened rule never makes old rows unloadable.
@@ -89,5 +91,6 @@ Every item holds for the lines you changed:
 - [ ] No `null`, `undefined`, optional property (outside raw input shapes) or magic value in declared types; every absent state named; no truthiness tests.
 - [ ] Expected failures are `Result` values with closed, flat per-port reasons (payload as members, no nested unions, no second result type), converted in an adapter `try` that holds one external call and none of your code, handled at one boundary; signal-taking calls have `cancelled`; `throw` only in the three places.
 - [ ] No content, token or library message in a log or user message; dropped data logged; user messages name field and rule; actionable failure data reaches the caller as fields.
-- [ ] New module or deployment follows the one-deployable rule; imports stay inside the module's allow-list.
+- [ ] New module or deployment follows the one-deployable rule; imports stay inside the module's allow-list; callers depend on one contract-package interface per functionality, never an implementation.
+- [ ] Every timeout that must outlast others is derived from them and asserted at startup; detached work has its own deadline.
 - [ ] Lifecycle in one map; parse separate from decide; names honest; no unused export.
