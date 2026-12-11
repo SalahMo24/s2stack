@@ -19,16 +19,18 @@ Scratchpads, session notes and agent memories get wiped. This folder is how the 
 
 ## The loop
 
-1. **Plan.** Write `plan.md` with slices (use `plan-behavior-change` for the content). Each slice names the files it may touch and the checks that end it. Size slices to fit one agent's context: a slice that both switches callers to new code and deletes the old path is two slices ("switch", then "delete"), with a commit between. Done when every slice has a file scope and a completion check.
+1. **Plan.** Write `plan.md` with slices (use `plan-behavior-change` for the content). Each slice names the files it may touch and the cheap checks that end it (build, lint, type-check, the slice's development tests); the golden suite is not a slice check, it runs once in step 7. Size slices to fit one agent's context: a slice that both switches callers to new code and deletes the old path is two slices ("switch", then "delete"), with a commit between. Done when every slice has a file scope and a completion check.
+   Golden rows are written once, from the behaviour contract, before or beside the first slice, by an agent that does not implement the change, so they restate the spec and not the code. They are not run until step 7.
 2. **Review the plan.** Independent reviewer, fresh context, given the plan and the code, not your conclusions; see [references/reviews.md](references/reviews.md). Record accepted and rejected findings in the plan's review log. Get the user's approval of the plan. Done when the user has approved the revised plan.
 3. **Brief.** Write `subagent-brief.md` from the template. Done when a subagent with nothing but the brief and its slice number could start work in the right folder.
 4. **Slice.** Dispatch one subagent per slice with: "read `<abs path>/subagent-brief.md`, then do slice N". **One writer at a time** on any overlapping files. Independent slices may run in parallel only when their file scopes are disjoint folders.
 5. **Verify.** Re-run the slice's checks yourself and inspect the diff; checklist in [references/slice-verification.md](references/slice-verification.md). Done when every checklist item holds.
 6. **Commit.** One commit per slice, message saying what changed and why. Then update `progress.md` (slice row, Resume here, carry-overs for the next slice). Return to step 4 until all slices are done.
-7. **Review the code.** Two fresh reviewers in parallel (style, and project checklist), then triage every finding; see [references/reviews.md](references/reviews.md).
-8. **Fix.** One fix subagent with the numbered list of accepted findings. Verify and commit as in steps 5–6.
-9. **Re-review once.** Re-run the reviewers over the fix commit only; triage, fix what is accepted.
-10. **Close.** `progress.md` says done, lists anything left for the user, and moves finished slice detail to the history file. Local commits per slice are fine; nothing is pushed and no pull request is opened without the user's go-ahead. Done when a new session reading only `progress.md` knows the state and the next step.
+7. **Run the golden suite once.** With every slice committed, run the full golden suite against the built system, then the strength gate (`golden-tests`) for larger changes. A failing row is a finding: diagnose code, row or contract, and send code fixes to one fix subagent. Done when the suite is green and every seeded bug turns a row red.
+8. **Review the code.** Two fresh reviewers in parallel (style, and project checklist), then triage every finding; see [references/reviews.md](references/reviews.md).
+9. **Fix.** One fix subagent with the numbered list of accepted findings. Verify and commit as in steps 5–6, then run the golden suite once more.
+10. **Re-review once.** Re-run the reviewers over the fix commit only; triage, fix what is accepted, and re-run the golden suite if any code changed.
+11. **Close.** Delete development tests (`golden-tests` rule 2) and confirm build, lint and the golden suite pass without them. `progress.md` says done, lists anything left for the user, and moves finished slice detail to the history file. Local commits per slice are fine; nothing is pushed and no pull request is opened without the user's go-ahead. Done when a new session reading only `progress.md` knows the state and the next step.
 
 ## Background agents
 

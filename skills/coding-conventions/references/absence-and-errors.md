@@ -199,6 +199,6 @@ Everything else that escapes reaches a last-resort handler and is a bug.
 ### Other languages
 
 - **Rust:** `Result<T, E>` with a closed `enum E` per port (payload variants inside the same enum); `panic!` only for the three throw places. `?` is the pass-through.
-- **Go:** `(T, error)` is the norm; make the error a closed set of sentinel values or a typed reason per port, compared with `errors.Is`; `panic` only for the three places.
+- **Go:** `(T, error)` is the norm; the error is a closed set of codes per port, compared with `errors.Is`. A code is a typed string whose `Error()` returns the code itself (`type ErrorCode string`; `ErrProviderDown ErrorCode = "provider_down"`), snake_case and easy to parse, never a prose message: no `errors.New("…")` or `fmt.Errorf` text for an expected failure. Data the caller acts on (a retry-after, a problem list) travels in a typed error whose `Is` matches its code, and each item of a problem list is a code too, with any text rendered only in `Error()`. `panic` only for the three places.
 - **Kotlin/Swift:** a sealed result type per port; exceptions only for the three places.
 - **Python/Java/C#:** a small generic result type (or a library one) with a closed enum of reasons; keep exceptions for bugs, startup and transport, and wrap a throwing library call in the adapter only.

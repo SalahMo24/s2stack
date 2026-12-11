@@ -1,6 +1,6 @@
 # Reviews: plan, code, triage, fix pass
 
-Independent review at three points: the plan before any code, the code after the last slice, and once more over the fix commit. The value of a review is independence: a reviewer handed your conclusions tends to return them confirmed.
+Independent review at three points: the plan before any code, the code once the golden suite is green, and once more over the fix commit. The value of a review is independence: a reviewer handed your conclusions tends to return them confirmed.
 
 ## Independence
 
@@ -23,7 +23,7 @@ Record every finding in the plan's review log as accepted or kept-against-review
 
 ## 2. Code review
 
-After the last implementation slice is committed. Run **two reviewers in parallel**, each in a fresh context, over the whole feature diff (baseline commit to head):
+After all slices are committed and the golden suite (and strength gate, if run) is green. Run **two reviewers in parallel**, each in a fresh context, over the whole feature diff (baseline commit to head):
 
 - **Style reviewer**: the project's coding-style rules over changed lines only (see `code-style-review`).
 - **Checklist reviewer**: the project's engineering guide and review checklist, plus the plan's behaviour contract: every contract case has a test, every checklist item holds for every changed file.
