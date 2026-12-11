@@ -29,8 +29,8 @@ Scratchpads, session notes and agent memories get wiped. This folder is how the 
 7. **Run the golden suite once.** With every slice committed, run the full golden suite against the built system, then the strength gate (`golden-tests`) for larger changes. A failing row is a finding: diagnose code, row or contract, and send code fixes to one fix subagent. Done when the suite is green and every seeded bug turns a row red.
 8. **Review the code.** Two fresh reviewers in parallel (style, and project checklist), then triage every finding; see [references/reviews.md](references/reviews.md).
 9. **Fix.** One fix subagent with the numbered list of accepted findings. Verify and commit as in steps 5–6, then run the golden suite once more.
-10. **Re-review once.** Re-run the reviewers over the fix commit only; triage, fix what is accepted.
-11. **Close.** `progress.md` says done, lists anything left for the user, and moves finished slice detail to the history file. Local commits per slice are fine; nothing is pushed and no pull request is opened without the user's go-ahead. Done when a new session reading only `progress.md` knows the state and the next step.
+10. **Re-review once.** Re-run the reviewers over the fix commit only; triage, fix what is accepted, and re-run the golden suite if any code changed.
+11. **Close.** Delete development tests (`golden-tests` rule 2) and confirm build, lint and the golden suite pass without them. `progress.md` says done, lists anything left for the user, and moves finished slice detail to the history file. Local commits per slice are fine; nothing is pushed and no pull request is opened without the user's go-ahead. Done when a new session reading only `progress.md` knows the state and the next step.
 
 ## Background agents
 
