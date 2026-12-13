@@ -1,9 +1,9 @@
 # Independent review across handoffs
 
-Reuse reviews already required by the project or sibling skills. Give a fresh reviewer the evidence and the question, without the author's conclusions.
+Reuse reviews already required by the project or sibling skills. Give a fresh reviewer the evidence and the question, with known decisions and prior triage. Omit the author’s argument for the solution.
 
 - **Plan** — which missed consumer, ordering or assumption would defeat the proposed change? Feed findings into `plan-behavior-change`.
 - **Integrated diff** — examine the join between owners. Does a real request, event or stored value survive both sides? Check registration, wire defaults, error translation and deployment order where relevant. Include uncommitted work. Use `code-style-review` for changed-line conventions.
-- **Passing suite** — use the independent design review in `golden-tests` rule 16. Do not commission a duplicate review for orchestration.
+- **Passing suite** — use the [independent design review](../../golden-tests/references/design-review.md). Do not commission a duplicate review for orchestration.
 
-For each material finding, record the affected case, decision and evidence. Give overlapping fixes one owner. Recheck the fix and the downstream cases it can invalidate. Reopen broader review only if scope or risk changed. Report any unavailable independent review and the resulting limit.
+Accept or reject every finding with the affected case and a reason grounded in evidence. Ask for a decision if acceptance would expand scope. Give overlapping fixes one owner. Recheck the fix and the downstream cases it can invalidate. Run one re-review of the fixes with earlier decisions supplied, then stop the review loop. Escalate unresolved blockers explicitly. A changed scope needs its own review. Report any unavailable independent review and the resulting limit.

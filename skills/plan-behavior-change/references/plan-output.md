@@ -1,6 +1,10 @@
 # A plan another engineer can challenge
 
-Use the project's existing plan location. Link the behaviour contract once. Include only decisions that shape the implementation.
+## Plan folder
+
+Use the project's convention, otherwise `docs/plans/<feature>/`. Keep the folder with the change. For substantive work, `plan.md` holds or links the behaviour contract, scope approvals, review decisions and commands. Keep baseline and candidate observations, comparisons and reproducible capture scripts under `evidence/` when collected. These are records outside CI. Exclude secrets, machine-specific paths and development tests.
+
+Use `progress.md` for multiple slices or sessions and `subagent-brief.md` for delegated implementation. Supply absolute checkout paths at dispatch. Move old detail to history only when it obscures current work. A local fix can keep its compact plan with the evidence in an existing record.
 
 ## Small fix
 

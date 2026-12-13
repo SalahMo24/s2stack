@@ -42,7 +42,7 @@ Worked shape of a verdict table:
 
 ## 5. Keep assets, finalise evidence
 
-Baseline and candidate observations, comparisons, oracle tables and the capture scripts that produced them are **evidence**. Keep them in the plan folder with commands and metadata, not in a temp directory that gets wiped. The plan folder is merged with the feature; say plainly that nothing in it runs in CI. It holds no test code: development tests (assertion-bearing specs written to build or check the change) live only on the feature branch and are deleted before merge. Tests that get merged follow `golden-tests`: each essential contract case becomes a black-box golden scenario.
+Baseline and candidate observations, comparisons, oracle tables and the capture scripts that produced them are **evidence**. Keep them in the [plan folder](../../plan-behavior-change/references/plan-output.md#plan-folder) with commands and metadata, not in a temp directory that gets wiped. The plan folder is merged with the feature; say plainly that nothing in it runs in CI. It holds no test code: development tests (assertion-bearing specs written to build or check the change) live only on the feature branch and are deleted before merge. Tests that get merged follow `golden-tests`: each essential contract case becomes a black-box golden scenario.
 
 For final validation, rebuild and type-check the affected code and tests and run the required suites. Check CI discovery when you add or change test projects, selectors or runners. A larger end-to-end or provider rehearsal is outstanding until executed. Production readiness never follows from a stubbed provider, a schema-only test, sampled logs or an overall green count.
 
