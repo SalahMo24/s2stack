@@ -1,6 +1,6 @@
 ---
 name: plan-behavior-change
-description: Plan a feature, fix, migration or shared refactor when the affected callers, required outcomes or safe rollout are unclear. Identify the smallest sufficient change and a case that would disprove the plan. Do NOT use for indirect neighbours (use sheep-fence), baseline capture (verify-behavior-change) or coding an agreed plan (implement-behavior-change).
+description: Plan a feature, fix, migration or shared refactor when the affected callers, required outcomes or safe rollout are unclear. Identify the smallest sufficient change and a case that would disprove the plan. Do NOT use for incident response, indirect neighbours (use sheep-fence), baseline capture (verify-behavior-change) or coding an agreed plan (implement-behavior-change).
 ---
 
 # Plan a behaviour change

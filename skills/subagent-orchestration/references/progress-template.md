@@ -1,6 +1,6 @@
 # Resume a change
 
-Keep a short current record where the project already tracks progress. Link durable evidence. Do not duplicate the plan or store secrets. Update at handoffs and when a decision invalidates earlier work.
+Keep a short current record where the project already tracks progress. Link durable evidence. Do not duplicate the plan or store secrets. Update at handoffs and when a decision invalidates earlier work. Date user decisions and quote the relevant words, omitting sensitive details. Record the commit or working diff identity, pass/fail/skip counts and verdict tallies for each run. “Tests pass” cannot identify what ran.
 
 | Record | Example |
 | --- | --- |

@@ -29,6 +29,8 @@ The conventions here were not picked by taste. The disputed ones were settled wi
 5. **Review:** `code-style-review` and any required project review. Recheck affected cases after fixes.
 6. **Disagree productively:** when the team disputes a convention, run `rules-trial`.
 
+The [workflow trial](skills/subagent-orchestration/references/workflow-trial.md) compares planning, implementation and orchestration together and records the limits of the evidence.
+
 Follow the user’s and project’s rules for delegation, commits, pushes and pull requests. The workflow itself grants no additional permissions.
 
 ## Install
