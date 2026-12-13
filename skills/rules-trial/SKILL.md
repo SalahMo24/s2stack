@@ -18,7 +18,7 @@ For taste questions, pick one and move on.
 
 ## Workflow trials
 
-For a change to how agents plan, delegate, resume or verify work, use the [workflow benchmark](references/workflow-benchmark.md) in place of steps 2–5. Keep the prediction, blindness and decision record below. To isolate a specific safeguard, follow [safeguard mutation](references/safeguard-mutation.md). Estimate the number of calls before starting. Repeated team trials can cost much more than a convention trial.
+For a change to how agents plan, delegate, resume or verify work, use the [workflow benchmark](references/workflow-benchmark.md) in place of steps 2–5. Keep the prediction, blindness and decision record below. To isolate a specific safeguard, follow [safeguard mutation](references/safeguard-mutation.md). See the [repeated comparison](references/workflow-results.md) for an example with mixed results. Estimate the number of calls before starting. Repeated team trials can cost much more than a convention trial.
 
 ## Steps
 
