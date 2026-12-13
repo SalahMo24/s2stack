@@ -1,6 +1,6 @@
 # Brief for one writer
 
-Keep a reusable brief in the plan folder. Include these safeguards in each dispatch. Include just enough for the writer to act without the lead's conversation. Keep machine-specific paths and credentials out of shared project history.
+Keep a reusable brief in the plan folder. Include the safeguards and required return format in each dispatch so the writer can act without the lead’s conversation. Keep machine-specific paths and credentials out of shared project history.
 
 - **Where** — checkout, branch, starting revision, relevant local edits, project instructions.
 - **Outcome** — one guarantee, caller, contract revision and case IDs. Include a concrete input and expected effect that distinguish correct behaviour.

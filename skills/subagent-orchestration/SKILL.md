@@ -7,6 +7,8 @@ description: Coordinate authorised delegation or resume a multi-session change. 
 
 The lead owns the integrated result. Use direct implementation for tightly coupled changes. A fresh reviewer can challenge a design without taking over implementation. Respect the user's and project's permissions for delegation, external actions and git operations.
 
+When revising safeguards, retain the failure each one prevents. Remove a safeguard only with evidence of equivalent protection or an explicit decision to accept the risk. See the [workflow trial](references/workflow-trial.md) for what was exercised and what remains untested.
+
 ## Decide what can run together
 
 For each proposed handoff identify the guarantee, input revision, prerequisites, write scope and shared resources. Record ownership in the [plan folder](../plan-behavior-change/references/plan-output.md#plan-folder).
