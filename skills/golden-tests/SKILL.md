@@ -47,6 +47,10 @@ Checklist with examples: [`references/coverage-checklist.md`](references/coverag
 14. **Budget by run time, not by count:** about 5 minutes on a warm local stack, zero tolerance for flakiness (fix or quarantine within a day). Scenarios run in real time: make timeouts, windows and flush intervals configurable and set them short, since the system's clock cannot be set from outside. Short, but never short enough to cause the outcome a row is about: a row that proves "the caller's cancel stops the call" sets the timeout well above the step, or the timeout fires anyway and hides the bug. Observe the cancel where the boundary sees it: a scripted vendor server records the client closing the connection before the timeout could fire; where the public entry takes a dependency as a parameter, its fake checks the signal right after the cancel. Test data must never accumulate against the product's own limits: rows sharing one running system spread their identities across the limit's keys (countries, tenants, accounts), or the harness counts them and fails loudly before a limit is reached, so a growing suite never starts failing on a quota.
 15. **Strength gate for larger changes:** run a seeded-bug set, a rename-only refactor and a spec-valid rewrite (every choice the spec leaves open made differently). Every seeded bug turns a scenario red, the refactor and the rewrite produce zero failures, and a bug caught by only one scenario gets a second look. Method: [`references/strength-gate.md`](references/strength-gate.md).
 
+### Final design review
+
+16. **Review what the design forced the suite to prove.** Rule 13 narrows the interface up front. Once the tests pass, have a fresh reviewer use the scenarios to find unnecessary inputs, states, outcomes or ordering constraints. Remove an obligation only when the design eliminates its cause and all required guarantees remain covered. Fewer rows are a possible consequence, never a target. Follow the [design review](references/design-review.md).
+
 ## Steps
 
 1. List the public operations the change touches and each one's closed outcome set. Open outcomes or free-form inputs: narrow first (rule 13).
@@ -54,9 +58,10 @@ Checklist with examples: [`references/coverage-checklist.md`](references/coverag
 3. Walk the coverage checklist for what changed; each unchecked item becomes a row or a recorded reason it does not apply.
 4. Run the suite once the whole change is built, not after each slice or module: it is the black-box check of the finished system, and slices are checked with build, lint and development tests. Confirm it is within budget and stable across repeated runs.
 5. For a larger change, run the strength gate.
-6. Before merge, delete development tests. Migrating an existing suite: [`references/migrating-existing-tests.md`](references/migrating-existing-tests.md).
+6. Run the final design review (rule 16). Record findings or a clean result. After any accepted simplification, repeat steps 3–5 on the revised build.
+7. Before merge, delete development tests. Migrating an existing suite: [`references/migrating-existing-tests.md`](references/migrating-existing-tests.md).
 
-**Done when** every rule above holds for what changed: every changed behaviour has rows with ID, name, given/when/then and requirement; every coverage item is a row or a stated non-applicability; no merged test imports an internal path; the suite passes within its time budget.
+**Done when** every rule above holds for what changed: every changed behaviour has rows with ID, name, given/when/then and requirement; every coverage item is a row or a stated non-applicability; no merged test imports an internal path; the final design review is recorded and the final build passes the suite within its time budget.
 
 ## When not to use
 
