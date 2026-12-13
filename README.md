@@ -8,15 +8,15 @@ The conventions here were not picked by taste. The disputed ones were settled wi
 
 | Skill | Use it to |
 |---|---|
-| [`plan-behavior-change`](skills/plan-behavior-change/SKILL.md) | Plan a change to behaviour or a shared contract: trace callers, write a behaviour contract (preserve / intended change / forbidden), list scope additions for approval |
+| [`plan-behavior-change`](skills/plan-behavior-change/SKILL.md) | Find the smallest sufficient change and a concrete case that exposes a plausible wrong design |
 | [`verify-behavior-change`](skills/verify-behavior-change/SKILL.md) | Capture today's behaviour before editing and compare the candidate case by case |
-| [`implement-behavior-change`](skills/implement-behavior-change/SKILL.md) | Implement against that contract in slices, verifying after each |
+| [`implement-behavior-change`](skills/implement-behavior-change/SKILL.md) | Implement the contract across waits, partial failures and mixed-version rollouts, directly or with handoffs |
 | [`sheep-fence`](skills/sheep-fence/SKILL.md) | Find the neighbouring flows, users and consumers a change can hit without calling the new code, and give each a cheap check |
 | [`edge-case-triage`](skills/edge-case-triage/SKILL.md) | Decide whether an edge case, guardrail or bug is worth code, which response fits and which layer owns it; grade a bug report (severity, occurrence, detection) and measure it before fixing |
 | [`coding-conventions`](skills/coding-conventions/SKILL.md) | Write code with no hidden absence (no `null`/`undefined`, named states), errors as values, one deployable by default |
 | [`golden-tests`](skills/golden-tests/SKILL.md) | Merge only black-box behaviour tests that would survive a rewrite in another language; keep development tests off the main branch |
 | [`code-style-review`](skills/code-style-review/SKILL.md) | Review a diff against ten style rules with a fresh reviewer agent, and triage the findings |
-| [`subagent-orchestration`](skills/subagent-orchestration/SKILL.md) | Run a multi-slice change through subagents: plan folder, brief, verify and commit each slice, independent reviews |
+| [`subagent-orchestration`](skills/subagent-orchestration/SKILL.md) | Coordinate authorised writers and shared resources, verify integration and recover trustworthy evidence across sessions |
 | [`state-placement`](skills/state-placement/SKILL.md) | Decide where each piece of entity state lives in a Postgres schema (status, guard, child table, derived, cache, history) and keep transitions and decisions consistent under concurrency |
 | [`rules-trial`](skills/rules-trial/SKILL.md) | Settle a disputed convention with a blind, measured experiment instead of opinion |
 
@@ -24,12 +24,12 @@ The conventions here were not picked by taste. The disputed ones were settled wi
 
 1. **Plan:** `plan-behavior-change`, with `sheep-fence` for the neighbours of the change and `edge-case-triage` for which failure cases earn code (and for grading a bug report before it is planned).
 2. **Baseline:** `verify-behavior-change` captures what the system does today.
-3. **Build:** `implement-behavior-change`, run slice by slice through `subagent-orchestration`, writing code to `coding-conventions` and placing lifecycle state with `state-placement`.
+3. **Build:** `implement-behavior-change`, using `subagent-orchestration` only for delegation or cross-session handoffs, writing code to `coding-conventions` and placing lifecycle state with `state-placement`.
 4. **Prove:** the behaviour contract becomes scenarios in `golden-tests`; `verify-behavior-change` compares the candidate with the baseline. Once the suite passes, [review the scenarios for unnecessary design constraints](skills/golden-tests/references/design-review.md).
-5. **Review:** `code-style-review` and an independent checklist review, then one fix pass.
+5. **Review:** `code-style-review` and any required project review. Recheck affected cases after fixes.
 6. **Disagree productively:** when the team disputes a convention, run `rules-trial`.
 
-Agents commit locally per slice; nothing is pushed and no pull request is opened without the user's go-ahead.
+Follow the user’s and project’s rules for delegation, commits, pushes and pull requests. The workflow itself grants no additional permissions.
 
 ## Install
 
