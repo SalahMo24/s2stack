@@ -1,44 +1,48 @@
 ---
 name: subagent-orchestration
-description: Run a multi-slice code change through subagents as the lead agent, and keep quality while you do. Sets up a per-feature plan folder (plan, progress, subagent brief), dispatches one slice at a time, re-verifies and commits each slice yourself, and runs independent reviews of the plan and the code. Use when a feature, refactor or migration is too large for one context or will span sessions, or when you are about to hand implementation work to subagents. Do NOT use to plan the behavior change itself (use plan-behavior-change), to implement a single small change (use implement-behavior-change), or for a diff-level style review alone (use code-style-review).
+description: Coordinate authorised delegation or resume a multi-session change. Use when writers share contracts, resources or generated outputs, or when earlier results may be stale. Do NOT use for planning (plan-behavior-change), a self-contained change (implement-behavior-change) or diff review alone (code-style-review).
 ---
 
-# Subagent orchestration
+# Coordinate handoffs and integration
 
-You are the **lead**: you plan, brief, verify, commit, triage and decide. Subagents read and write code inside one slice. The lead's job is to keep the change correct across slices and sessions; a subagent's report is a claim, and the lead turns claims into evidence.
+The lead owns the integrated result. Use direct implementation for tightly coupled changes. A fresh reviewer can challenge a design without taking over implementation. Respect the user's and project's permissions for delegation, external actions and git operations.
 
-## The plan folder
+When revising safeguards, retain the failure each one prevents. Remove a safeguard only with evidence of equivalent protection or an explicit decision to accept the risk. See the [workflow trial](references/workflow-trial.md) for what was exercised and what remains untested.
 
-One folder per feature, inside the repository, beside the code it changes (for example `docs/plans/<feature>/`). It is merged with the feature and may hold evidence (plans, observations, comparisons, capture scripts that CI never runs), but no test code: development tests live only on the feature branch and are deleted before merge (`golden-tests` rule 2). It holds:
+## Decide what can run together
 
-- `plan.md`: the approved plan, with numbered **slices** (each one an independently verifiable, committable step) and a review log.
-- `progress.md`: opens with a **Resume here** block; template in [references/progress-template.md](references/progress-template.md).
-- `subagent-brief.md`: what every subagent reads first; template in [references/brief-template.md](references/brief-template.md).
+For each proposed handoff identify the guarantee, input revision, prerequisites, write scope and shared resources. Record ownership in the [plan folder](../plan-behavior-change/references/plan-output.md#plan-folder).
 
-Scratchpads, session notes and agent memories get wiped. This folder is how the next session, or a fresh lead, resumes. Write state there, not in your head.
+| Situation | Decision |
+| --- | --- |
+| Two steps must change together to keep the system valid | Keep one owner and verify together |
+| Producer and consumer need an unsettled interface | Agree on examples and compatibility first. Assign one owner for the shared definition |
+| Independent edits share a lockfile, generator, migration sequence, database or port | Isolate the resource or serialise that part. Give shared outputs one writer |
+| Independent work with stable inputs and isolated outputs | Delegate in parallel when authorised |
+| Work spans sessions without multiple writers | Use the [resume record](references/progress-template.md) and skip dispatch |
 
-## The loop
+Separate directories alone cannot establish independence. For example, an API writer and a worker writer can edit separate files while disagreeing on whether omitted retries mean zero or the default. Give both the same wire examples, then run a message from the actual producer through the actual consumer.
 
-1. **Plan.** Write `plan.md` with slices (use `plan-behavior-change` for the content). Each slice names the files it may touch and the cheap checks that end it (build, lint, type-check, the slice's development tests); the golden suite is not a slice check, it runs once in step 7. Size slices to fit one agent's context: a slice that both switches callers to new code and deletes the old path is two slices ("switch", then "delete"), with a commit between. Done when every slice has a file scope and a completion check.
-   Golden rows are written once, from the behaviour contract, before or beside the first slice, by an agent that does not implement the change, so they restate the spec and not the code. They are not run until step 7.
-2. **Review the plan.** Independent reviewer, fresh context, given the plan and the code, not your conclusions; see [references/reviews.md](references/reviews.md). Record accepted and rejected findings in the plan's review log. Get the user's approval of the plan. Done when the user has approved the revised plan.
-3. **Brief.** Write `subagent-brief.md` from the template. Done when a subagent with nothing but the brief and its slice number could start work in the right folder.
-4. **Slice.** Dispatch one subagent per slice with: "read `<abs path>/subagent-brief.md`, then do slice N". **One writer at a time** on any overlapping files. Independent slices may run in parallel only when their file scopes are disjoint folders.
-5. **Verify.** Re-run the slice's checks yourself and inspect the diff; checklist in [references/slice-verification.md](references/slice-verification.md). Done when every checklist item holds.
-6. **Commit.** One commit per slice, message saying what changed and why. Then update `progress.md` (slice row, Resume here, carry-overs for the next slice). Return to step 4 until all slices are done.
-7. **Run the golden suite once.** With every slice committed, run the full golden suite against the built system, then the strength gate (`golden-tests`) for larger changes. A failing row is a finding: diagnose code, row or contract, and send code fixes to one fix subagent. Once the suite is green and every seeded bug turns a row red, have a fresh reviewer run the [golden suite design review](../golden-tests/references/design-review.md) and record the result. Recheck any accepted simplification under rule 16.
-8. **Review the code.** Two fresh reviewers in parallel (style, and project checklist), then triage every finding; see [references/reviews.md](references/reviews.md).
-9. **Fix.** One fix subagent with the numbered list of accepted findings. Verify and commit as in steps 5–6, then run the golden suite once more.
-10. **Re-review once.** Re-run the reviewers over the fix commit only; triage, fix what is accepted, and re-run the golden suite if any code changed.
-11. **Close.** Delete development tests (`golden-tests` rule 2) and confirm build, lint and the golden suite pass without them. `progress.md` says done, lists anything left for the user, and moves finished slice detail to the history file. Local commits per slice are fine; nothing is pushed and no pull request is opened without the user's go-ahead. Done when a new session reading only `progress.md` knows the state and the next step.
+**Done when** every step has an owner, prerequisites, exclusive write scope, resource allocation and a decisive check.
 
-## Background agents
+## Dispatch and accept
 
-- Never predict, summarise or report a subagent's result before its notification arrives. If the user asks, say it is still running.
-- Process notifications in arrival order; verify each slice before dispatching work that depends on it.
-- Long-running servers go in a user-visible terminal tab, not a background shell that dies with the session.
-- Before a heavy test run (full end-to-end suite, a baseline capture): free the ports the run needs, and check the machine for leaked processes, containers and volumes from earlier runs. A slow or flaky run on a loaded machine is a machine problem first; ask before clearing what you find.
+1. Capture the starting revision and existing local edits. Establish the behaviour baseline before writers change it. Use the existing plan and contract. Give each writer a [bounded brief](references/brief-template.md) with the same contract revision and the [writer safeguards](references/brief-template.md#writer-safeguards). Assign golden expectations from requirements independently of implementation where possible.
+2. Track who can write each shared resource. Before reassigning interrupted work confirm the prior writer has stopped, inspect partial changes and preserve unrelated edits. An unanswered message does not release ownership. While waiting, use a stable snapshot for read-only investigation and label its revision.
+3. Accept work only after the lead [checks the actual result](references/slice-verification.md). If an upstream assumption changes, pause affected dependants, update the contract or brief and repeat invalidated checks. Continue independent work.
+4. Test the join between steps on the combined build. Two passing checks against separate fakes cannot establish compatibility. Record which inputs and integrated revision the evidence covers.
 
-## Asking the user
+**Done when** the lead has reconciled each writer report with the actual diff, checks and integrated behaviour. Do not start dependent work on an unverified result.
 
-Ask only for real decisions: a product or behaviour choice, a scope addition, a deviation from the approved plan, a destructive cleanup, and every push or pull request (local commits need no go-ahead). Present each with the options and your recommendation. Everything else (which subagent, which order, how to fix an accepted finding) you decide and record.
+## Background work
+
+- Process notifications in arrival order and match each to its assignment and revision. Until a result arrives report only the known status. Late results cannot supersede a newer assignment.
+- Run long-lived servers in a user-visible terminal when supported. Otherwise give the user a visible process handle and stop instructions. Before heavy runs check relevant ports, processes, containers and volumes for conflicts. Identify ownership and obtain permission before clearing unfamiliar resources.
+
+## Close or resume
+
+Use the [review guide](references/reviews.md) to reuse independent reviews and handle findings. Share one integrated run with `implement-behavior-change` and `verify-behavior-change`. Include the full golden suite, applicable strength gate and [final design review](../golden-tests/references/design-review.md). Recheck the final candidate after changes.
+
+At an interruption or handoff, update the resume record in the project's existing notes. A new lead must be able to identify unfinished writes, recover the last trustworthy result and choose the next safe action. At completion report verified cases, unresolved risks and the actual repository state. Commit or publish only as authorised.
+
+**Done when** the integrated revision has passing evidence and resolved reviews, or a handoff records the last verified state, remaining risks and next safe action. An interrupted handoff is incomplete work.

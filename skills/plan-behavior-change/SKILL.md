@@ -1,44 +1,49 @@
 ---
 name: plan-behavior-change
-description: Plan a feature, refactor, migration or bug fix that changes business behaviour or a shared contract. Traces callers and deployed behaviour, writes a behaviour contract (preserve / intended change / forbidden) with stable case IDs, lists scope additions for approval and designs verification before any code changes. Use during discovery and planning. Not for trivial edits or incident response; for neighbours that never call the changed code use sheep-fence; for capturing the baseline use verify-behavior-change.
+description: Plan a feature, fix, migration or shared refactor when the affected callers, required outcomes or safe rollout are unclear. Identify the smallest sufficient change and a case that would disprove the plan. Do NOT use for incident response, indirect neighbours (use sheep-fence), baseline capture (verify-behavior-change) or coding an agreed plan (implement-behavior-change).
 ---
 
 # Plan a behaviour change
 
-Produce a plan whose critical assumptions can be checked before product code changes. Scale discovery to the affected contract: a narrow fix needs a narrow trace.
+Leave the implementer able to reject a plausible wrong solution **before** writing it. Use the [behaviour contract](../verify-behavior-change/references/behavior-contract.md) as the single handoff. Reuse an adequate existing plan. A local fix can fit in one case and a sentence about scope.
 
-This skill owns discovery and the implementation handoff. `verify-behavior-change` owns the behaviour contract, baseline capture and comparisons; `implement-behavior-change` owns coding against that evidence. Your project's architecture and test conventions stay authoritative for technical detail.
+## 1. Find the decision that changes
 
-## 1. Establish the baseline and authority
+Start with a real caller and follow one concrete input through validation, decisions, waits, writes, effects and response. Locate the first decision where the required result diverges from today's result. For a refactor, identify what must remain observable across the replacement. For a new operation, identify what existing paths could change.
 
-- Record the task, the source revision and relevant local changes. Keep apart the source you inspect, installed package versions, deployed versions and in-flight workflow or job definitions; one is never evidence for another.
-- Read the project's instructions and the business, API and state docs that apply. Examples in docs are not permission to add endpoints, tables, migrations or abstractions.
-- Separate **observed** behaviour, **agreed** requirements, **suspected defects** and **proposed** decisions. Check review threads for later corrections, retractions and accepted drift before treating them as authority. Observed behaviour alone is not policy; intentional exceptions are preserved.
-- When production evidence can settle a material assumption, gather it read-only per [production evidence](references/production-evidence.md). Skip it when correctness can be established locally.
+Separate observed behaviour from agreed policy, suspected defects and unknowns. Check the project's instructions and latest decisions. Distinguish source, installed artefacts, deployed versions and in-flight work. Use [bounded read-only production evidence](references/production-evidence.md) only when authorised and a specific answer would change the design.
 
-Done when every claim that shapes the design carries its status and its evidence.
+**Done when** the caller, current evidence, target outcome and unresolved policy are distinguishable.
 
-## 2. Trace the contract
+## 2. Find the smallest sufficient scope
 
-Follow the real entry point through validation, decisions, reads, external waits, writes, transaction boundaries, events and returned values. Find every shared caller: other features, raw SQL, scheduled jobs, workers and separately deployed processes built from the same code. For neighbours that share a surface without calling the changed code, run `sheep-fence`. Classify each caller **changed**, **preserved**, **historical exception** or **unverified**; a text search cannot prove an external or dynamic caller absent.
+Compare changing the decision at its owner with changing the shared mechanism underneath. Pick the narrowest place that covers every required caller. A local patch is too narrow if another writer can still break the guarantee. A shared default is too broad if a preserved caller would change.
 
-For a stateful or externally coupled operation, establish: the invariant and its owner (subject, workflow, attempt, revision); what absent, empty, unavailable, invalid and completed mean; which fields each operation may write, including fields a shared save emits indirectly; what can change during a wait and which check belongs at commit; what has committed when the next step fails; retries, cancellation, work bounds and deployment ordering.
+When two callers need different outcomes, show the reliable distinction available at the decision point. If both requests look identical there, trace where the distinction was lost. Preserve it upstream or surface the contract decision before planning a branch that cannot work.
 
-Settle technical questions by reading or a narrow authorised probe. Ask the user only about policy, ownership or scope; continue independent work meanwhile.
+- Trace other readers and writers, including full-object saves, raw SQL, workers and versioned clients. Classify affected callers as changed, preserved, historical exception or unverified. Use `sheep-fence` for journeys coupled through shared surfaces outside the call graph.
+- List every scope addition beyond the request (flag, setting, dependency, port, abstraction, input, table, column, format, schedule or hook). Give its live caller, what fails without it, and approval status. Cut anything without a current need. Check whether a fixed policy or existing owner suffices.
+- Resolve technical uncertainties from evidence. Submit the remaining additions together for user approval before implementing them. Reuse explicit prior approvals. Continue independent work while policy or scope is unresolved.
 
-## 3. Design the change and its verification together
+**Done when** every affected path has a classification and every addition is cut, approved or explicitly pending.
 
-1. Write the behaviour contract per `verify-behavior-change` ([format](../verify-behavior-change/references/behavior-contract.md)): **preserve**, **intended change** and **forbidden** cases, each with a stable ID and an expected outcome stated independently of the candidate algorithm. For each critical risk, give a **failure witness**: distinguishing initial values, the actual caller, ordering across any wait, exact returned and persisted effects. Combine interacting risks into one schedule.
-2. Propose the smallest coherent implementation: what changes at each boundary, why it reaches the target callers, why the others keep their contract, and one interleaving that could falsify it.
-3. List every **scope addition** beyond the stated requirement (flag, setting, environment variable, table, column, port, abstraction, file format, schedule, hook for a later phase) with the live caller that needs it in this change. Cut each one without a caller; send the rest to the user as one list to approve before implementation.
-4. Treat a pre-existing issue found on the way as a risk or a separate proposal until its inclusion is agreed.
+## 3. Try to disprove the design
 
-A planning-only request yields the baseline specification and commands, not new harnesses or product edits.
+Choose a realistic wrong implementation. Give it an input or ordering where it and the proposed design produce different observable results. Specify the expected return, persisted state and external effects that matter. If both pass, sharpen the case or reconsider whether the extra design is necessary.
 
-## 4. Review and hand off
+| When the risk is | Make the difference visible |
+| --- | --- |
+| Shared default | Use the same omitted field through two callers with different policies |
+| Stale work | Pause after the read, replace the owner via another command, then resume |
+| Partial success | Lose the reply after the effect succeeds, then retry the same logical request |
+| Mixed versions | Run the old reader against the first new write and check the rollback path |
 
-Write the plan per [plan output](references/plan-output.md), compressed for a small fix. Challenge it against a missed caller, a delayed response, partial success and an environment mismatch.
+Use only applicable cases. For each material uncertainty, identify the cheapest observation that settles it and what depends on it. A missing observation stays unknown.
 
-For a substantive plan, get an **independent review** before implementation: a different model or a fresh agent given the plan and the code, never your conclusions, asked for blockers. Take its blockers into a new plan revision. For example, a fresh reviewer can spot a caller or an interleaving the author stopped seeing.
+**Done when** each critical risk has a case ID, distinguishing input or ordering, expected observation and a way to check it.
 
-The handoff carries the plan, the contract, the baseline revision and readiness, approved scope additions, slices and blockers. Implementation in slices runs through `implement-behavior-change`, with `subagent-orchestration` when slices go to separate agents.
+## 4. Hand off
+
+Use [plan output](references/plan-output.md) for shared, stateful or multi-stage work. Require an independent review of every substantive plan against the code before dependent implementation. Give a fresh reviewer the plan, scope decisions and cases. Resolve blockers and record findings. If unavailable, mark review pending and report the gap. For a planning-only request, deliver the plan and verification commands and stop before harness or product edits.
+
+**Done when** the required review is recorded, blockers are resolved for the authorised part, additions for that part are approved and its owner, affected callers, expected outcomes and means of proof are clear. Pass the case IDs and baseline readiness to `verify-behavior-change` for capture before editing and `implement-behavior-change` for delivery.

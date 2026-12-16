@@ -1,45 +1,45 @@
 ---
 name: implement-behavior-change
-description: Implement an agreed behaviour change in slices against its behaviour contract, keeping other callers' contracts and verifying each slice against the baseline. Use for stateful features, shared refactors, integrations, background jobs and migrations once a plan exists. Not for planning (use plan-behavior-change), capturing or comparing evidence (use verify-behavior-change), or deciding which tests to merge (use golden-tests).
+description: Implement an agreed behaviour change while preserving other callers. Use for fixes, integrations, workers, migrations and shared refactors, especially when writes, external effects or rollout steps can partially succeed. Do NOT use for discovery (plan-behavior-change), comparing builds (verify-behavior-change), choosing merged tests (golden-tests) or coordinating writers (subagent-orchestration).
 ---
 
 # Implement a behaviour change
 
-Implement against an explicit before / after contract, verifying as you go. Without an adequate plan, run `plan-behavior-change` first; all baseline and candidate evidence goes through `verify-behavior-change`.
+Work from the current behaviour contract. If the owner, intended change or preserved callers are unclear, resolve that gap with `plan-behavior-change`. Reuse existing evidence only when the revision, local changes, fixtures and exercised boundary match. Use `verify-behavior-change` to capture the unchanged baseline and demonstrate the intended failure before product edits. If a material case is blocked, isolate the work that depends on it and report the gap.
 
-## 1. Before the first product edit
+Check the [plan folder](../plan-behavior-change/references/plan-output.md#plan-folder) for required independent review and the approved scope list. Match every addition to its live caller and approval. If a new flag, table, port, dependency, hook or other scope addition surfaces mid-step, cut it without a live need. Otherwise record the caller and consequence, obtain user approval before building on it and continue unrelated work. Reuse existing approvals.
 
-1. Confirm the agreed scope, revision, caller map and [behaviour contract](../verify-behavior-change/references/behavior-contract.md) revision. A large merge or changed requirement can invalidate the handoff; re-check the affected assumptions rather than trusting an old green report.
-2. Confirm every **scope addition** in the diff-to-be (flag, setting, port, abstraction, table, hook) is on the approved list with its live caller. An addition you discover mid-slice goes back to the user before you build on it; one without a caller is cut.
-3. Read [boundary design](references/boundary-design.md) for state, async or shared-contract changes. Follow the project's architecture and `coding-conventions`.
-4. Make sure the baseline is captured on the unchanged revision. If a material preserved contract cannot be captured, report the gap and its consequence before dependent coding; continue independent work.
+**Ready when** the affected cases have baseline evidence, required plan review and approved scope.
 
-Done when the baseline exists and the slice list matches approved scope.
+## Choose a safe unit of work
 
-## 2. Write code where the guarantee belongs
+A local fix is one step. For a larger change, split where a guarantee can be checked independently. For each step name what can now happen, what must still be impossible and the cheapest check that distinguishes them. Keep a single writer by default. Use `subagent-orchestration` for actual handoffs or work that must resume across sessions.
 
-- Parse and normalise external input at the boundary; decisions consume canonical values. Distinct outcomes, including invalid, unavailable and uncertain remote results, are distinct named states.
-- Enforce invariants at the state owner. After an external wait, decide on current locked state or a conditional write, and check ownership (subject, workflow, attempt) in the operation that commits.
-- Before adding a field to a shared patch or serialiser, find its owner and every operation that emits it. Patch only owned fields; keep "leave as is" distinct from "clear".
-- Keep atomic changes in one transaction; state which effects are transactional, deferred or best effort.
-- Change shared contracts deliberately: inspect each affected caller, payload, process and package consumer. Callers outside the agreed delta keep their contract.
-- Bound externally driven collections, retries, concurrency and total duration.
+For a mixed-version rollout, reason about each **reachable combination** of readers, writers, stored data and queued work. Start with the oldest supported consumer. Introduce compatibility before producing data it needs. Switch writers only when the installed readers can cope. Retire the old path only with evidence that remaining consumers and rollback no longer need it. If no safe intermediate state exists, keep the change atomic or surface the rollout decision.
 
-## 3. Slice, verify, commit
+If incompatible writes have already landed, check whether rollback can still read them. Identify affected records, queued work and downstream effects by trustworthy version or source evidence. For example, the number 1250 alone cannot tell you whether the writer meant dollars or cents. Flag ambiguous records, identify how to contain further misreads and test reconciliation on isolated examples, including a repeated repair. Report any live risk promptly. Production containment and repair require their own authority.
 
-Each slice leaves a complete invariant checkable (normalisation, decision, persistence and wiring as needed) and is small enough for one agent.
+**Done when** each step has a check, dependencies and a safe intermediate state or an explicit rollout blocker.
 
-1. **Hand off** each slice to a fresh agent with a written brief per `subagent-orchestration`: the plan and contract revision, the case IDs the slice must satisfy, files in scope, approved scope additions, the commands to run. The brief, not your conversation, is its whole context.
-2. **Verify** as the orchestrator, never on the agent's word: build and type-check, run the slice's development tests and give its cases a verdict through `verify-behavior-change`, and check the lockfile and dependency changes match the brief.
-3. **Judge verdicts.** Preserve cases come back `same`; intended changes come back `intended difference (ID)`. An `unexpected difference` stops the slice: diagnose source, fixture, environment, code or contract. Never bless the candidate by regenerating a capture; a genuinely wrong expectation changes only through a contract revision with independent evidence.
-4. **Commit** the slice yourself once it verifies, referencing its case IDs, and record it in the plan folder's progress notes.
+## Put the guarantee at the last point that can enforce it
 
-When every slice is in, run the golden suite once against the built system (and the strength gate for larger changes); it is not run per slice.
+Read [boundary design](references/boundary-design.md) for shared data, async work or multiple executable roots. Apply the project's coding conventions. Follow the actual call through the adapter and persistence layer.
 
-If a slice needs a broader schema, policy or interface change, surface the concrete delta before dependent work.
+| If execution stops here | What must the next attempt know? |
+| --- | --- |
+| After a read or external wait | Which owner, attempt and revision are still valid at the write? Which competing paths invalidate them? |
+| During a multi-record change | Which writes must roll back together? Does each helper use the same transaction? |
+| After a remote effect but before its reply | Can the receiver deduplicate or can the caller reconcile? An unknown result alone cannot justify a retry. |
+| After local commit but before notification | Is loss permitted? If delivery is required, where can pending work be recovered? |
 
-## 4. Output
+For example, a render worker that checks the source revision, waits, then saves the whole object can overwrite a replacement. Try replacing the source between check and save. Make publication conditional on the current source in the write, patch only owned fields and check the affected result before emitting a success event. Exercise both a rejected stale completion and a valid completion. A worker that drops every result passes the rejection check alone.
 
-Code and project docs; updated caller and contract evidence; baseline and candidate revisions; per-slice verdicts; final required checks; remaining limits. Merged tests are the contract's golden scenarios per `golden-tests`; captures and harnesses stay development evidence and are named as such. A build, a success status or a test count alone never establishes business correctness.
+**Done when** the owner, enforcement point and recovery behaviour are identified for each relevant interruption.
 
-This skill does not authorise pushing, publishing pull requests, deploying, replaying production traffic or infrastructure changes beyond the user's request.
+## Verify the actual change
+
+1. Check affected cases after each step with focused development evidence. Inspect unexpected files, generated changes and changes to assertions. Use the contract verdicts `same`, `intended difference (ID)` or `unexpected difference`. Missing evidence stays `blocked` or `unknown`. Stop dependent work and diagnose unexpected differences before changing expectations.
+2. If a discovery changes an assumption, trace which cases and dependent steps relied on it. Reopen those cases, preserve the original baseline and revise expectations only with independent evidence and authority. Keep unrelated verified work.
+3. On the integrated build run the full comparison and `golden-tests`, including the applicable strength gate and [final design review](../golden-tests/references/design-review.md). Share the same run across skills. After fixes rerun affected checks and establish a passing final build. Follow project review and development-test cleanup rules.
+
+**Done when** every required case has a supported verdict, required checks pass on the final candidate and review blockers are resolved. Otherwise report what remains unverified. Include the final revision or working diff, case verdicts, remaining limits and any rollout condition. Follow user and project permissions for commits, pushes, pull requests and deployment. A verified step requires no automatic commit.

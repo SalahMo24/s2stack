@@ -1,41 +1,17 @@
-# Progress template
+# Resume a change
 
-Copy into `<plan folder>/progress.md`. Update it after **every** slice, before dispatching the next one. It is the only file a new session reads to resume, so it stays short: the Resume here block under ~60 lines, the slice table one row per slice.
+Keep a short current record where the project already tracks progress. Link durable evidence. Do not duplicate the plan or store secrets. Update at handoffs and when a decision invalidates earlier work. Date user decisions and quote the relevant words, omitting sensitive details. Record the commit or working diff identity, pass/fail/skip counts and verdict tallies for each run. “Tests pass” cannot identify what ran.
 
-## Rules
+| Record | Example |
+| --- | --- |
+| Starting point and current state | Base R1, candidate R3 plus uncommitted reader patch, contract v3. Existing user edits in docs excluded |
+| Last verified result | P2 passed on R2 with schema v2. No integrated run yet |
+| In flight | Worker patch incomplete. Confirm writer stopped before editing. API owner controls schema |
+| Decision and consequence | v3 distinguishes absent from zero. P2 and C4 need a fresh run against regenerated bindings |
+| Next safe action | Inspect partial decoder changes, regenerate with the project command, replay both messages |
 
-- **Resume here comes first** and holds current state only: replace lines, do not append. A line that has stopped being true is deleted, not struck through.
-- **Finished slice detail moves to `progress-history.md`** beside it once the slice is committed and nothing carries over. The table row keeps a one-line summary; the history file keeps the narrative. Resuming reads one short file.
-- **Carry-overs are explicit.** Anything a slice deferred or discovered for a later slice goes under "Carry to slice N" until that slice picks it up.
-- **User decisions are dated** and quoted in the user's terms, so a later session does not reopen them.
-- **Evidence, not adjectives:** test counts, commit ids, comparison results ("baseline comparison: N same, M intended, 0 unexpected"), not "tests pass".
+## Before trusting the record
 
-## Template
+Compare the checkout, branch, revision, tracked and untracked edits, contract, generated inputs and relevant environment with the recorded state. Check for active writers. A matching commit alone cannot establish that a dirty tree or built artefact is the same.
 
-```markdown
-# Progress: <feature>
-
-## Resume here
-
-- **State:** <one or two lines: plan status, which slice is next or running, what is committed>.
-- **Baseline:** <commit the work started from>; branch <branch>, <pushed / local only>.
-- **Open PRs / unpushed commits:** <list or "none">.
-- **Next step:** <the single next action>.
-- **Decided (<date>, user):** <decision in the user's terms>.
-- **Open for the user:** <decisions waiting, each with the lead's recommendation>.
-- **Carry to slice <N>:** <item deferred or discovered for a later slice>.
-- **Open issues:** <known problems not yet assigned, or "none">.
-
-## Slices
-
-| Slice | Status | Evidence | Commit |
-|---|---|---|---|
-| S0 Baseline | done | <suite counts; where observations are stored> | <id> |
-| S1 <name> | done | <what landed; test counts> | <id> |
-| S2 <name> | running | | |
-| S3 <name> | pending | | |
-```
-
-## progress-history.md
-
-Append one section per finished slice: what was built, what the verification found and how it was resolved, review findings and their triage. Nothing in it is needed to resume.
+If the state differs, trace the changed input to cases and downstream results. Recheck those before relying on them. If provenance is lost, rebuild the affected evidence from the recorded baseline. Preserve local work and report any baseline that cannot be recovered. Never reset the checkout to make it match the notes.
