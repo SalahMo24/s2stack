@@ -18,7 +18,7 @@ The conventions here were not picked by taste. The disputed ones were settled wi
 | [`code-style-review`](skills/code-style-review/SKILL.md) | Review a diff against ten style rules with a fresh reviewer agent, and triage the findings |
 | [`subagent-orchestration`](skills/subagent-orchestration/SKILL.md) | Coordinate authorised writers and shared resources, verify integration and recover trustworthy evidence across sessions |
 | [`state-placement`](skills/state-placement/SKILL.md) | Decide where each piece of entity state lives in a Postgres schema (status, guard, child table, derived, cache, history) and keep transitions and decisions consistent under concurrency |
-| [`rules-trial`](skills/rules-trial/SKILL.md) | Settle a disputed convention with a blind, measured experiment instead of opinion |
+| [`rules-trial`](skills/rules-trial/SKILL.md) | Compare coding, testing or agent workflow rules with a blind, measured experiment |
 
 ## How they fit
 
@@ -27,9 +27,9 @@ The conventions here were not picked by taste. The disputed ones were settled wi
 3. **Build:** `implement-behavior-change`, using `subagent-orchestration` only for delegation or cross-session handoffs, writing code to `coding-conventions` and placing lifecycle state with `state-placement`.
 4. **Prove:** the behaviour contract becomes scenarios in `golden-tests`; `verify-behavior-change` compares the candidate with the baseline. Once the suite passes, [review the scenarios for unnecessary design constraints](skills/golden-tests/references/design-review.md).
 5. **Review:** `code-style-review` and any required project review. Recheck affected cases after fixes.
-6. **Disagree productively:** when the team disputes a convention, run `rules-trial`.
+6. **Disagree productively:** when the team disputes a convention, run `rules-trial`. For agent instructions use the [workflow benchmark](skills/rules-trial/references/workflow-benchmark.md).
 
-The [workflow trial](skills/subagent-orchestration/references/workflow-trial.md) compares planning, implementation and orchestration together and records the limits of the evidence.
+The [54-run comparison](skills/rules-trial/references/workflow-results.md) reports measured time, tokens and regression coverage across Codex and Claude Code. The earlier [workflow trial](skills/subagent-orchestration/references/workflow-trial.md) compares planning, implementation and orchestration together and records the limits of the evidence.
 
 Follow the user’s and project’s rules for delegation, commits, pushes and pull requests. The workflow itself grants no additional permissions.
 

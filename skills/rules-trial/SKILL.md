@@ -1,6 +1,6 @@
 ---
 name: rules-trial
-description: Decide between candidate coding or testing conventions with a small blind, measured experiment instead of opinion. Writers implement one realistic spec under each rule set in anonymised folders; blind judges score the code, or seeded bugs and a behaviour-preserving refactor score the test suites; the lead unblinds against a prediction written in advance. Use when a team disputes a convention that has real cost (absence and null handling, error style, test strategy, layering) and the argument has stalled. Do NOT use for taste-only questions (naming style, formatting) or to apply an agreed convention (use coding-conventions or golden-tests).
+description: Decide between candidate coding, testing or agent workflow rules with a small blind, measured experiment instead of opinion. Writers implement one realistic spec under each rule set in anonymised folders; blind judges score the code, or seeded bugs and a behaviour-preserving refactor score the test suites; the lead unblinds against a prediction written in advance. For workflows compare repeated runs, handoffs, safety and cost. Use when a team disputes a convention that has real cost (absence and null handling, error style, test strategy, layering) and the argument has stalled. Do NOT use for taste-only questions (naming style, formatting) or to apply an agreed convention (use coding-conventions or golden-tests).
 ---
 
 # Rules trial
@@ -15,6 +15,10 @@ Run a trial when all three hold:
 - Reasonable people disagree, or the status quo has never been tested against an alternative.
 
 For taste questions, pick one and move on.
+
+## Workflow trials
+
+For a change to how agents plan, delegate, resume or verify work, use the [workflow benchmark](references/workflow-benchmark.md) in place of steps 2–5. Keep the prediction, blindness and decision record below. To isolate a specific safeguard, follow [safeguard mutation](references/safeguard-mutation.md). See the [repeated comparison](references/workflow-results.md) for an example with mixed results. Estimate the number of calls before starting. Repeated team trials can cost much more than a convention trial.
 
 ## Steps
 
